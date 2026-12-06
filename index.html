@@ -1405,7 +1405,7 @@ $('roofSectionForm').onsubmit=event=>{
 (()=>{
   const dialog=$('roofDialog'), indicator=$('roofReading');
   let samples=[],fresh=0,generation=0,timer,lockedRise=null;
-  function update(){
+  function updatePitch(){
     const now=performance.now();
     samples=samples.filter(item=>now-item.time<=850);
     const rises=samples.map(item=>item.rise).sort((a,b)=>a-b);
@@ -1420,10 +1420,10 @@ $('roofSectionForm').onsubmit=event=>{
   function read(event){
     const rise=riseFromTilt(event.beta);
     fresh=performance.now();
-    if(rise===null){samples=[];update();return;}
+    if(rise===null){samples=[];updatePitch();return;}
     if(samples.length && fresh-samples.at(-1).time>300)samples=[];
     samples.push({rise,time:fresh});
-    update();
+    updatePitch();
   }
   function cleanup(){
     generation++;window.removeEventListener('deviceorientation',read);
@@ -1445,7 +1445,7 @@ $('roofSectionForm').onsubmit=event=>{
     const token=generation;
     $('manualRise').value=draft().roof?.rise??'';
     $('clearRoof').disabled=!draft().roof;
-    dialog.showModal();update();
+    dialog.showModal();updatePitch();
     const api=window.DeviceOrientationEvent;
     if(!api){indicator.textContent='Tilt unavailable. Enter a known pitch below.';return;}
     try{
@@ -1455,10 +1455,10 @@ $('roofSectionForm').onsubmit=event=>{
       }
       if(token!==generation)return;
       window.addEventListener('deviceorientation',read);
-      timer=setInterval(update,250);
+      timer=setInterval(updatePitch,250);
     }catch{if(token===generation)indicator.textContent='Tilt unavailable. Enter a known pitch below.';}
   };
-  $('lockRoof').onclick=()=>{update();if(lockedRise!==null)save(lockedRise,'Phone tilt');};
+  $('lockRoof').onclick=()=>{updatePitch();if(lockedRise!==null)save(lockedRise,'Phone tilt');};
   $('roofManualForm').onsubmit=event=>{
     event.preventDefault();save($('manualRise').valueAsNumber,'Entered pitch');
   };
