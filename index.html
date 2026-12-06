@@ -1,0 +1,1052 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>J.E.D. Field Measure</title>
+<style>
+:root{color-scheme:light;--ink:#152526;--muted:#546569;--line:#d8e1df;--paper:#f5f8f7;--accent:#116450;--light:#dcefe8;font:16px/1.4 system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink)}button,input,textarea{font:inherit}button{border:0;border-radius:12px;min-height:44px;padding:.62rem .92rem;background:white;color:var(--ink);font-weight:650;cursor:pointer}button:focus-visible,input:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:3px solid #da822e;outline-offset:3px}button:disabled{opacity:.47;cursor:default}button.primary{background:var(--accent);color:white}button.outline{border:1px solid var(--line)}[hidden]{display:none!important}
+header{display:flex;align-items:center;justify-content:space-between;gap:.6rem;padding:max(.6rem,env(safe-area-inset-top)) max(1rem,env(safe-area-inset-right)) .6rem max(1rem,env(safe-area-inset-left));background:white;border-bottom:1px solid var(--line)}header strong{font-size:1.05rem;letter-spacing:-.04em}.seg{display:flex;gap:.2rem;padding:.2rem;border-radius:14px;background:#edf3f1}.seg button{min-height:36px;padding:.3rem .65rem;background:transparent}.seg [aria-pressed=true]{background:#fff;color:var(--accent);box-shadow:0 1px 3px #17252224}
+nav{display:flex;justify-content:center;gap:.25rem;padding:.4rem;background:white}nav button{min-height:40px;padding:.4rem 1rem;color:var(--muted)}nav button[aria-current=step]{background:var(--light);color:var(--accent)}
+main{max-width:52rem;margin:auto}.shell{padding:1rem}.camera{position:relative;isolation:isolate;min-height:370px;height:calc(100dvh - 112px);background:#132223;overflow:hidden;color:#fff}.camera video{position:absolute;width:100%;height:100%;inset:0;object-fit:cover}.camera:after{content:"";position:absolute;inset:0;background:linear-gradient(#0c18186e,transparent 26%,transparent 63%,#081514e6);pointer-events:none}.camera-head,.camera-foot,.reticle,.standby{position:absolute;z-index:1}.camera-head{top:.9rem;left:1rem;right:1rem;display:flex;align-items:center;justify-content:space-between;gap:.5rem}.badge{background:#152526d9;border:1px solid #ffffff48;border-radius:999px;padding:.35rem .7rem}.camera-foot{inset:auto 1rem max(1rem,env(safe-area-inset-bottom));display:grid;gap:.6rem}.camera-foot p{margin:0;color:#fff}.row{display:flex;gap:.55rem;align-items:center;flex-wrap:wrap}.camera-foot .row button{flex:1;white-space:nowrap}.reticle{width:30px;height:30px;left:50%;top:50%;translate:-50% -50%;border:2px solid white;border-radius:50%;box-shadow:0 0 0 1px #122322}.reticle:after{content:"";width:4px;height:4px;position:absolute;inset:0;margin:auto;border-radius:50%;background:white}.standby{left:1rem;right:1rem;top:25%;text-align:center}.camera button.outline{background:#1b302fe6;color:white;border-color:#ffffff73}details{padding:1rem;background:white;border:1px solid var(--line);border-radius:13px}summary{cursor:pointer;font-weight:700}label{display:grid;gap:.3rem;font-weight:600}input,textarea{width:100%;border:1px solid #9eaeac;border-radius:9px;padding:.55rem .65rem;background:white;color:var(--ink)}input:invalid{border-color:#b9462f}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.7rem}.muted{color:var(--muted)}h1,h2,p{margin-top:0}h1{font-size:1.45rem;margin-bottom:.55rem}h2{font-size:1.18rem}.stats{display:flex;gap:.8rem;flex-wrap:wrap;font-weight:650}.map{width:100%;height:min(54vh,470px);background:white;border-radius:16px;border:1px solid var(--line);display:block;margin:.8rem 0}.map polygon{fill:#e4f3ee}.edge{stroke:var(--accent);stroke-width:3;vector-effect:non-scaling-stroke}.edge.selected{stroke:#b45d23;stroke-width:5}.hit{stroke:transparent;stroke-width:24;vector-effect:non-scaling-stroke;cursor:pointer}.map text{paint-order:stroke;stroke:white;stroke-width:3;stroke-linejoin:round;fill:var(--ink);font-size:13px;pointer-events:none}.edge-list{display:flex;gap:.4rem;flex-wrap:wrap}.edge-list button{border:1px solid var(--line)}.edge-list [aria-pressed=true]{background:var(--light);color:var(--accent)}dialog{position:fixed;inset:auto 0 0;margin:0 auto;width:min(100%,42rem);max-width:none;max-height:88dvh;overflow:auto;border:0;border-radius:22px 22px 0 0;padding:1.1rem 1rem max(1.2rem,env(safe-area-inset-bottom));box-shadow:0 -12px 60px #09231a34;animation:up .2s ease-out}dialog::backdrop{background:#10262465}@keyframes up{from{translate:0 100%}}@media(prefers-reduced-motion:reduce){dialog{animation:none}}.drawer-head{display:flex;justify-content:space-between;align-items:start;gap:1rem}.drawer-head p{margin-bottom:.5rem}.drawer-head h2{margin-bottom:.2rem}#fixtureOptions button{text-align:left;background:var(--light);color:var(--accent)}#fixtureForm{margin-top:1rem}.detail{padding:.5rem 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:.3rem;align-items:center}textarea{min-height:50vh;font: .93rem/1.55 ui-monospace,monospace;resize:vertical}#notice{min-height:1.45em;margin:.4rem 0;color:#9b3b25}#copyStatus{min-height:1.4em;margin:.45rem 0}.spaced{margin:.85rem 0}
+
+#snapDialog{inset:0;margin:auto;max-height:95dvh;border-radius:18px;animation:none}
+#snapCanvas,#snapVideo{width:100%;max-width:100%;height:auto;display:block;background:#152526;border-radius:12px}
+#snapCanvas{touch-action:none;cursor:crosshair}
+#snapLoupe{position:fixed;z-index:10;width:128px;height:128px;border:2px solid white;border-radius:50%;pointer-events:none;box-shadow:0 4px 15px #13252580}
+#snapReading{background:var(--light);padding:.65rem .8rem;border-radius:10px;font-weight:700}
+#snapReference{font:inherit;width:100%;padding:.55rem;border:1px solid #9eaeac;border-radius:9px;background:white}
+</style>
+</head>
+<body>
+<header><strong>J.E.D. Field Measure</strong><div class="seg" aria-label="Measurement mode"><button data-mode="Indoor" aria-pressed="true">Indoor</button><button data-mode="Outdoor" aria-pressed="false">Outdoor</button></div></header>
+<nav aria-label="Measurement steps"><button data-screen="walk" aria-current="step">Walk</button><button data-screen="map" disabled>Map</button><button data-screen="output" disabled>Output</button></nav>
+<main>
+<section id="walk" aria-label="Walk">
+<div class="camera">
+<video id="video" playsinline muted hidden></video>
+<div class="camera-head"><span id="count" class="badge">0 corners</span><button id="undo" class="outline" disabled>Undo</button></div>
+<div class="standby" id="standby"><button id="start" class="primary">Start camera</button></div>
+<div class="reticle" aria-hidden="true"></div>
+<div class="camera-foot"><p id="cameraStatus" role="status">Start the camera, enter measured offsets, or try a sample.</p><div class="row"><button id="drop" class="primary" disabled>Drop Corner</button><button id="close" disabled>Close Shape</button></div></div>
+</div>
+<div class="shell">
+<details id="captureSettings"><summary>Capture settings &amp; measured offsets</summary>
+<p class="muted spaced">For camera corners, hold the lens at one fixed spot and height. Rotate to aim at level ground. This preview estimates distances from phone tilt.</p>
+<label>Camera lens height (ft)<input id="height" type="number" min="1" max="10" step="any" value="5"></label>
+<p class="muted spaced">For measured corners, enter horizontal offsets in feet from one fixed origin. Enter corners in boundary order.</p>
+<div class="grid"><label>X offset (ft)<input id="x" type="number" step="any"></label><label>Y offset (ft)<input id="y" type="number" step="any"></label></div>
+<button id="manual" class="outline spaced">Add measured corner</button>
+</details>
+<div class="row spaced"><button id="sample" class="outline">Try sample shape</button><button id="reset" class="outline" disabled>Clear corners</button></div>
+</div>
+</section>
+<section id="map" class="shell" hidden aria-label="Top-down map">
+<h1 id="mapTitle">Top-down map</h1>
+<div id="stats" class="stats"></div>
+<p id="mapNote" class="muted"></p>
+<div id="roofTools" hidden><button id="measureRoof" class="outline" type="button">Measure Roof Pitch</button>
+<p id="roofStats" class="muted spaced" hidden></p></div>
+<svg class="map" id="plan" viewBox="0 0 440 320" aria-label="Interactive top-down shape"></svg>
+<div id="edgeList" class="edge-list" aria-label="Select measured edge"></div>
+<div class="row spaced"><button id="edit" class="outline">Edit Walk</button><button id="generate" class="primary">Generate Estimator Description</button></div>
+</section>
+<section id="output" class="shell" hidden aria-label="Estimator output">
+<h1>Estimator description</h1>
+<label for="text" class="muted">Copy this text into your estimator.</label>
+<textarea id="text" spellcheck="false" readonly></textarea>
+<div class="row spaced"><button id="copy" class="primary">Copy Description</button><button id="backMap" class="outline">Back to map</button></div>
+<p id="copyStatus" role="status"></p>
+</section>
+<p id="notice" class="shell" role="status" hidden></p>
+</main>
+<dialog id="drawer" aria-labelledby="drawerTitle">
+<div class="drawer-head"><div><h2 id="drawerTitle"></h2><p id="drawerLength" class="muted"></p></div><button id="dismiss" class="outline" aria-label="Close details">Close</button></div>
+<button id="edgeSnap" class="primary spaced">Precision Snap</button>
+<div id="fixtureOptions" class="grid"></div>
+<form id="fixtureForm" hidden>
+<h2 id="fixtureTitle"></h2><div class="grid" id="fixtureFields"></div>
+<label id="slabFootprintField" class="spaced" hidden style="display:flex;align-items:center">
+<input id="slabFootprint" type="checkbox" style="width:auto"> Use this walked shape as the slab footprint
+</label>
+<label class="spaced">Notes<input id="detailNote" maxlength="240"></label>
+<div class="row"><button class="primary" type="submit">Add detail</button><button type="button" id="cancelDetail" class="outline">Cancel</button></div>
+</form>
+<div id="savedDetails" class="spaced"></div>
+</dialog>
+
+<dialog id="roofDialog" aria-labelledby="roofTitle">
+<div class="drawer-head"><div><h2 id="roofTitle">Measure Roof Pitch</h2><p class="muted">Single-pitch roof area estimate</p></div><button id="closeRoof" class="outline">Close</button></div>
+<p>From a safe position, align the phone’s long edge uphill along an accessible surface or a straightedge set to the roof slope. Hold steady, then lock the reading.</p>
+<p id="roofReading" role="status"></p>
+<div class="row"><button id="lockRoof" class="primary" disabled>Lock pitch</button><button id="clearRoof" class="outline" disabled>Clear pitch</button></div>
+<form id="roofManualForm" class="spaced">
+<label>Known rise per 12 in of horizontal run<input id="manualRise" type="number" min="0" max="45" step="any" required></label>
+<button class="outline spaced">Apply entered pitch</button>
+</form>
+</dialog>
+<dialog id="snapDialog" aria-labelledby="snapTitle">
+<div class="drawer-head"><div><h2 id="snapTitle">Precision Snap</h2><p class="muted">One flat surface · ±0.15″ target</p></div><button id="snapDone" class="outline">Close</button></div>
+<div class="grid">
+<label>Reference object<select id="snapReference"><option value="door">80″ Door</option><option value="level">4-ft Level</option><option value="plate">1-Gang Wall Plate</option><option value="square">8″ Speed Square</option><option value="note">3×3 Sticky Note</option></select></label>
+<label id="snapDoorOption">Door width (in)<select id="snapDoorWidth"><option>36</option><option>30</option><option>32</option></select></label>
+</div>
+<p class="muted spaced"><strong id="snapDimensions"></strong> · <span id="snapReferenceHelp"></span></p>
+<div class="row spaced"><button id="snapTake" class="outline">Retake still</button><label>Phone camera photo or file<input id="snapFile" type="file" accept="image/*" capture="environment"></label></div>
+<p id="snapStatus" class="muted" role="status"></p>
+<video id="snapVideo" playsinline muted hidden></video>
+<canvas id="snapCanvas" aria-label="Photo reference pins and measurement handles" hidden></canvas>
+<canvas id="snapLoupe" width="256" height="256" aria-hidden="true" hidden></canvas>
+<div class="row spaced"><button id="snapUndo" class="outline" disabled>Undo reference point</button><button id="snapEditReference" class="outline" disabled>Adjust reference pins</button></div>
+<p id="snapReading" aria-live="polite"></p>
+<label>Measurement label<input id="snapName" maxlength="80" placeholder="e.g. Tub alcove width"></label>
+<button id="snapSave" class="primary spaced" disabled>Save to edge</button>
+</dialog>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const length=(a,b)=>Math.hypot(b[0]-a[0],b[1]-a[1]);
+const det=(a,b)=>a[0]*b[1]-a[1]*b[0];
+const minus=(a,b)=>[a[0]-b[0],a[1]-b[1]];
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1];
+const outline=p=>p.map((a,i)=>[a,p[(i+1)%p.length]]);
+const area=p=>Math.abs(outline(p).reduce((sum,[a,b])=>sum+det(a,b),0))/2;
+const fmt=n=>Number(n.toFixed(2)).toString();
+const rad=Math.PI/180;
+
+function crosses(a,b,c,d){
+  const side=(p,q,r)=>Math.sign(Math.round(det(minus(q,p),minus(r,p))*1e8));
+  const bounded=[0,1].every(i=>Math.max(a[i],b[i])+1e-8>=Math.min(c[i],d[i]) &&
+    Math.max(c[i],d[i])+1e-8>=Math.min(a[i],b[i]));
+  return bounded && side(a,b,c)*side(a,b,d)<=0 && side(c,d,a)*side(c,d,b)<=0;
+}
+function valid(points){
+  if(points.length<3 || area(points)<.1) return false;
+  const sides=outline(points);
+  return sides.every(([a,b],i)=>{
+    if(length(a,b)<.05) return false;
+    const previous=points.at(i-1), u=minus(previous,a),v=minus(b,a);
+    if(Math.abs(det(u,v))<1e-8 && dot(u,v)>0) return false;
+    return sides.every(([c,d],j)=>j<=i+1 || (i===0 && j===sides.length-1) || !crosses(a,b,c,d));
+  });
+}
+function square(points){
+  const sides=outline(points), angles=sides.map(([a,b])=>Math.atan2(b[1]-a[1],b[0]-a[0]));
+  const near=angles.map((angle,i)=>Math.abs(Math.cos(angle-angles.at(i-1)))<=Math.sin(12*rad));
+  if(!near.some(Boolean)) return {points,squared:0};
+  const lines=sides.map(([a,b],i)=>{
+    const theta=angles[i], connected=near[i] || near[(i+1)%points.length];
+    if(!connected) return {angle:theta,n:[-Math.sin(theta),Math.cos(theta)],c:det([Math.cos(theta),Math.sin(theta)],a)};
+    const run=[];
+    for(let k=i;!run.includes(k);k=(k+1)%points.length){
+      run.push(k);
+      if(!near[(k+1)%points.length]) break;
+    }
+    for(let k=(i+points.length-1)%points.length;near[(k+1)%points.length]&&!run.includes(k);k=(k+points.length-1)%points.length) run.push(k);
+    const sum=run.reduce(([x,y],j)=>{
+      const weight=length(...sides[j]);
+      return [x+weight*Math.cos(4*angles[j]),y+weight*Math.sin(4*angles[j])];
+    },[0,0]);
+    const axis=Math.atan2(sum[1],sum[0])/4;
+    const angle=axis+Math.round((theta-axis)/(Math.PI/2))*(Math.PI/2);
+    const n=[-Math.sin(angle),Math.cos(angle)];
+    return {angle,n,c:dot(n,[(a[0]+b[0])/2,(a[1]+b[1])/2])};
+  });
+  const adjusted=points.map((p,i)=>{
+    const a=lines.at(i-1), b=lines[i], delta=det(a.n,b.n);
+    return Math.abs(delta)<.08 ? p :
+      [(a.c*b.n[1]-b.c*a.n[1])/delta,(a.n[0]*b.c-a.c*b.n[0])/delta];
+  });
+  const safe=valid(adjusted) && adjusted.every((p,i)=>length(p,points[i])<=
+    Math.min(length(...sides[i]),length(...sides.at(i-1)))*.25);
+  const squared=near.filter((flag,i)=>flag && Math.abs(Math.cos(lines[i].angle-lines.at(i-1).angle))<1e-8).length;
+  return safe ? {points:adjusted,squared} : {points,squared:0};
+}
+function groundPoint(orientation,height){
+  const {alpha,beta,gamma}=orientation;
+  if(![alpha,beta,gamma,height].every(Number.isFinite)||height<1||height>10) return null;
+  const a=alpha*rad,b=beta*rad,g=gamma*rad;
+  const z=-Math.cos(b)*Math.cos(g);
+  if(z>-.16) return null;
+  const x=-Math.cos(a)*Math.sin(g)-Math.sin(a)*Math.sin(b)*Math.cos(g);
+  const y=-Math.sin(a)*Math.sin(g)+Math.cos(a)*Math.sin(b)*Math.cos(g);
+  const t=-height/z;
+  return t<=65 ? [t*x,t*y] : null;
+}
+
+function roofFromRise(rise,footprint){
+  const ratio=rise/12;
+  const multiplier=Math.hypot(1,ratio);
+  return {rise,angle:Math.atan(ratio)/rad,multiplier,area:footprint*multiplier};
+}
+function riseFromTilt(beta){
+  if(!Number.isFinite(beta))return null;
+  const slope=Math.asin(Math.abs(Math.sin(beta*rad)));
+  return slope>75*rad?null:12*Math.tan(slope);
+}
+function tradeCalculations(detail,footprint){
+  const {type,fields={},useFootprint}=detail;
+  const missing=message=>[message+' pending.'];
+  const pos=key=>Number.isFinite(fields[key])&&fields[key]>0;
+  if(type==='Tub/Surround'){
+    if(!pos('Length')||!pos('Surround height'))return missing('Wet-wall area (enter back wall length and surround height)');
+    const sides=fields['Side returns']??2;
+    if(sides>0&&!pos('Width'))return missing('Wet-wall area (enter side return depth)');
+    const back=fields.Length, depth=fields.Width??0, height=fields['Surround height'];
+    const total=back+sides*depth;
+    return [`Wet-wall run: ${fmt(total/12)} lf (${fmt(back)} in back wall + ${sides} × ${fmt(depth)} in returns).`,
+      `Gross wet-wall surround: ${fmt(total*height/144)} sq ft at ${fmt(height)} in finish height, before opening deductions.`];
+  }
+  if(type==='Windows'||type==='Door Opening'){
+    if(!pos('Width')||!pos('Height'))return missing('Opening area (enter width and height)');
+    const count=fields.Quantity??1, each=fields.Width*fields.Height/144;
+    return [`${count} × ${fmt(fields.Width)} in W × ${fmt(fields.Height)} in H. Opening area: ${fmt(each)} sq ft each, ${fmt(each*count)} sq ft total.`];
+  }
+  if(type==='Toilet Placement'){
+    const sides=['Left','Right'].map(side=>{
+      const measured=fields[side+' side clearance'];
+      if(!Number.isFinite(measured))return `${side.toLowerCase()} unmeasured`;
+      return `${side.toLowerCase()} ${fmt(measured)} in`+
+        (measured>=15?' (meets target)':` (${fmt(15-measured)} in short)`);
+    });
+    return [`Toilet centerline side clearance (15 in target per side): ${sides.join('; ')}.`];
+  }
+  if(type==='Driveway Slab'){
+    if(!pos('Thickness'))return missing('Concrete volume (enter thickness)');
+    if(!useFootprint&&(!pos('Length')||!pos('Width')))return missing('Concrete volume (enter slab length and width or select the walked slab footprint)');
+    const slabArea=useFootprint?footprint:fields.Length*fields.Width;
+    const cubicFeet=slabArea*fields.Thickness/12;
+    return [`Driveway slab: ${fmt(slabArea)} sq ft ${useFootprint?'(walked slab footprint)':'(length × width)'} at ${fmt(fields.Thickness)} in thick.`,
+      `Concrete: ${fmt(cubicFeet/27)} cu yd (${fmt(cubicFeet)} cu ft), before waste.`];
+  }
+  return [];
+}
+
+const fixtures={
+  Indoor:{
+    'Cabinets':[['Run length','ft'],['Depth','in'],['Distance from edge start','ft']],
+    'Vanity':[['Width','in'],['Depth','in'],['Distance from edge start','ft']],
+    'Tub/Surround':[['Length','in'],['Width','in'],['Surround height','in'],['Side returns','count']],
+    'Toilet Placement':[['Centerline from edge start','in'],['Rough-in from finished wall','in'],['Left side clearance','in'],['Right side clearance','in']],
+    'Windows':[['Width','in'],['Height','in'],['Distance from edge start','ft'],['Quantity','count']],
+    'Door Opening':[['Width','in'],['Height','in'],['Distance from edge start','ft'],['Quantity','count']]
+  },
+  Outdoor:{
+    'Driveway Slab':[['Length','ft'],['Width','ft'],['Thickness','in']],
+    'Exterior Wall':[['Height','ft'],['Length','ft']],
+    'Roof Pitch':[['Rise per 12 in run','in'],['Roof run','ft']],
+    'Windows':[['Width','in'],['Height','in'],['Distance from edge start','ft'],['Quantity','count']],
+    'Door Opening':[['Width','in'],['Height','in'],['Distance from edge start','ft'],['Quantity','count']]
+  }
+};
+const drafts=Object.fromEntries(Object.keys(fixtures).map(key=>[key,{pins:[],shape:null,kind:null,details:{},roof:null}]));
+let mode='Indoor',screen='walk',stream=null,generation=0,motion=null,edge=0,fixture=null;
+const draft=()=>drafts[mode];
+const status=message=>{$('cameraStatus').textContent=message;};
+function notice(message){$('notice').textContent=message;$('notice').hidden=!message;}
+function stop(){
+  generation++;
+  stream?.getTracks().forEach(track=>track.stop());
+  stream=null;motion=null;$('video').srcObject=null;$('video').hidden=true;$('standby').hidden=false;
+  window.removeEventListener('deviceorientation',readMotion);
+}
+function readMotion(event){
+  motion={alpha:event.alpha,beta:event.beta,gamma:event.gamma,time:performance.now()};
+  update();
+}
+function show(next){
+  if(next!=='walk'&&!draft().shape) return;
+  if(next!=='walk') stop();
+  screen=next;
+  for(const id of ['walk','map','output']) $(id).hidden=id!==next;
+  document.querySelectorAll('[data-screen]').forEach(button=>{
+    if(button.dataset.screen===next) button.setAttribute('aria-current','step');
+    else button.removeAttribute('aria-current');
+  });
+  if(next==='map') drawMap();
+  if(next==='output'){ $('text').value=description();$('copyStatus').textContent=''; }
+  update();
+  window.scrollTo(0,0);
+}
+function update(){
+  const {pins,shape,kind}=draft();
+  $('count').textContent=pins.length+' '+(pins.length===1?'corner':'corners');
+  $('undo').disabled=!pins.length;
+  $('reset').disabled=!pins.length;
+  $('close').disabled=pins.length<3;
+  $('drop').disabled=!stream || !motion || performance.now()-motion.time>400 ||
+    (kind!==null && kind!=='Camera tilt estimate') || !groundPoint(motion,$('height').valueAsNumber);
+  $('manual').disabled=kind!==null && kind!=='Measured offsets';
+  $('height').disabled=kind==='Camera tilt estimate' && pins.length>0;
+  document.querySelectorAll('[data-screen]').forEach(button=>button.disabled=button.dataset.screen!=='walk'&&!shape);
+}
+function add(point,kind){
+  const d=draft();
+  if(d.kind && d.kind!==kind) throw Error('Clear the current corners to change capture methods.');
+  if(!point.every(Number.isFinite)) throw Error('Enter both offsets in feet.');
+  if(point.some(n=>Math.abs(n)>10000)) throw Error('Use offsets within 10,000 ft of the origin.');
+  if(d.pins.some(p=>length(p,point)<.12)) throw Error('That corner is already pinned.');
+  if(d.pins.length>=80) throw Error('This prototype stores up to 80 corners per shape.');
+  d.kind=kind;d.pins.push(point);d.shape=null;d.details={};d.roof=null;update();
+}
+$('start').onclick=async()=>{
+  if(!navigator.mediaDevices?.getUserMedia){
+    status('Live capture needs HTTPS or localhost. Measured offsets and the sample work here.');
+    return;
+  }
+  const token=++generation;
+  $('start').disabled=true;
+  try{
+    let permission=Promise.resolve(true);
+    if(typeof window.DeviceOrientationEvent?.requestPermission==='function'){
+      permission=window.DeviceOrientationEvent.requestPermission().then(result=>result==='granted').catch(()=>false);
+    }
+    const camera=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'}}});
+    if(token!==generation){camera.getTracks().forEach(track=>track.stop());return;}
+    stream=camera;$('video').srcObject=stream;$('video').hidden=false;await $('video').play();
+    const allowed=await permission;
+    if(token!==generation)return;
+    $('standby').hidden=true;
+    if(allowed) window.addEventListener('deviceorientation',readMotion);
+    status(allowed ? 'Stay in one spot. Aim down at each floor or ground corner, then tap Drop Corner.' :
+      'Motion unavailable. Use measured offsets or try a sample shape.');
+  }catch(error){
+    if(token===generation){stop();status('Camera unavailable. Use measured offsets or the sample.');}
+  }finally{$('start').disabled=false;update();}
+};
+$('drop').onclick=()=>{
+  if(!motion||performance.now()-motion.time>400){status('Wait for a fresh phone orientation reading.');return;}
+  const point=groundPoint(motion,$('height').valueAsNumber);
+  if(!point){status('Aim lower at level ground.');return;}
+  try{add(point,'Camera tilt estimate');status('Corner saved. Rotate in place to the next corner.');}
+  catch(error){status(error.message);}
+};
+$('manual').onclick=()=>{
+  try{add([$('x').valueAsNumber,$('y').valueAsNumber],'Measured offsets');notice('Measured corner added.');}
+  catch(error){notice(error.message);}
+};
+$('height').oninput=update;
+$('undo').onclick=()=>{
+  const d=draft();d.pins.pop();d.shape=null;d.details={};d.roof=null;if(!d.pins.length)d.kind=null;update();
+};
+$('reset').onclick=()=>{Object.assign(draft(),{pins:[],shape:null,kind:null,details:{},roof:null});notice('Corners cleared.');update();};
+$('close').onclick=()=>{
+  const d=draft();
+  if(!valid(d.pins)){status('Close Shape needs three or more distinct corners in boundary order without crossing edges.');return;}
+  d.shape=square(d.pins);notice('');show('map');
+};
+$('sample').onclick=()=>{
+  if(draft().pins.length && !window.confirm('Replace this mode’s current shape with the sample?'))return;
+  const pins=mode==='Indoor'?[[0,0],[13,.3],[12.8,10],[.25,9.8]]:[[0,0],[21,.25],[21,10],[32,10],[32,23],[.15,23]];
+  Object.assign(draft(),{pins,shape:square(pins),kind:'Sample dimensions',details:{},roof:null});
+  notice('');show('map');
+};
+$('edit').onclick=()=>show('walk');
+$('generate').onclick=()=>show('output');
+$('backMap').onclick=()=>show('map');
+document.querySelectorAll('[data-screen]').forEach(button=>button.onclick=()=>show(button.dataset.screen));
+document.querySelectorAll('[data-mode]').forEach(button=>button.onclick=()=>{
+  if(mode===button.dataset.mode)return;
+  stop();
+  mode=button.dataset.mode;
+  status('Start the camera, enter measured offsets, or try a sample.');
+  document.querySelectorAll('[data-mode]').forEach(item=>item.setAttribute('aria-pressed',item===button));
+  notice('');show(draft().shape?'map':'walk');
+});
+const svg=(name,attrs={})=>{
+  const node=document.createElementNS('http://www.w3.org/2000/svg',name);
+  for(const [key,value] of Object.entries(attrs)) node.setAttribute(key,value);
+  return node;
+};
+const tag=i=>i<26?String.fromCharCode(65+i):'P'+(i+1);
+const edgeName=(i,count)=>tag(i)+'–'+tag((i+1)%count);
+const perimeter=points=>outline(points).reduce((total,pair)=>total+length(...pair),0);
+function stat(text){
+  const item=document.createElement('span');item.textContent=text;return item;
+}
+function drawMap(){
+  const {shape,kind,details,roof}=draft();
+  const {points,squared}=shape;
+  $('roofTools').hidden=mode!=='Outdoor';
+  $('roofStats').hidden=!roof;
+  if(roof){
+    const result=roofFromRise(roof.rise,area(points));
+    $('roofStats').textContent=`Roof ${fmt(result.rise)}/12 · ${result.multiplier.toFixed(4)}× · ${fmt(result.area)} sq ft sloped.`;
+  }
+  $('mapTitle').textContent=mode+' map';
+  $('stats').replaceChildren(stat(fmt(area(points))+' sq ft'),stat(fmt(perimeter(points))+' ft perimeter'));
+  $('mapNote').textContent=kind+' · '+(squared?squared+' corners squared':'Original corner angles')+'. Tap any edge to add a detail.';
+  const xs=points.map(p=>p[0]),ys=points.map(p=>p[1]);
+  const lowX=Math.min(...xs),lowY=Math.min(...ys),spanX=Math.max(...xs)-lowX,spanY=Math.max(...ys)-lowY;
+  const scale=Math.min(340/spanX,224/spanY);
+  const plotted=points.map(([x,y])=>[220+(x-lowX-spanX/2)*scale,160+(y-lowY-spanY/2)*scale]);
+  const sides=outline(points);
+  const plan=$('plan');plan.replaceChildren(svg('polygon',{points:plotted.map(p=>p.join(',')).join(' ')}));
+  $('edgeList').replaceChildren();
+  for(const [i,[a,b]] of outline(plotted).entries()){
+    const name=edgeName(i,points.length), linear=fmt(length(...sides[i]))+' ft';
+    const coords={x1:a[0],y1:a[1],x2:b[0],y2:b[1]};
+    const caption=svg('text',{x:(a[0]+b[0])/2,y:(a[1]+b[1])/2-8,'text-anchor':'middle'});
+    caption.textContent=name+' · '+linear;
+    const target=svg('line',{...coords,class:'hit','aria-label':'Details for edge '+name});
+    target.onclick=()=>openDrawer(i);
+    plan.append(svg('line',{...coords,class:'edge'+(i===edge&&$('drawer').open?' selected':'')}),target,caption);
+    const button=document.createElement('button');
+    button.type='button';button.textContent=name+' · '+linear+(details[i]?.length?' · '+details[i].length+' details':'');
+    button.onclick=()=>openDrawer(i);$('edgeList').append(button);
+  }
+}
+function openDrawer(index){
+  edge=index;fixture=null;
+  const points=draft().shape.points;
+  $('drawerTitle').textContent='Edge '+edgeName(edge,points.length);
+  $('drawerLength').textContent=fmt(length(...outline(points)[edge]))+' ft · '+mode;
+  $('fixtureForm').hidden=true;
+  const choices=Object.keys(fixtures[mode]).map(type=>{
+    const button=document.createElement('button');button.type='button';button.textContent=type;
+    button.onclick=()=>openFields(type);return button;
+  });
+  $('fixtureOptions').replaceChildren(...choices);
+  listDetails();
+  if(!$('drawer').open)$('drawer').showModal();
+  drawMap();
+}
+function openFields(type){
+  fixture=type;$('fixtureTitle').textContent=type;$('detailNote').value='';
+  $('slabFootprintField').hidden=type!=='Driveway Slab';
+  $('slabFootprint').checked=false;
+  $('fixtureFields').replaceChildren(...fixtures[mode][type].map(([name,unit])=>{
+    const label=document.createElement('label'), input=document.createElement('input');
+    label.textContent=name+(unit==='count'?'':' ('+unit+')');input.type='number';input.step=unit==='count'?'1':'any';input.min='0';input.max='10000';
+    if(name==='Side returns'){input.max='2';input.value='2';}
+    if(name==='Quantity'){input.min='1';input.max='1000';input.value='1';}
+    if(name.endsWith('side clearance'))label.textContent=name+' from centerline to finished obstruction (in)';
+    label.append(input);return label;
+  }));
+  $('fixtureForm').hidden=false;
+  $('fixtureFields').querySelector('input')?.focus();
+}
+function listDetails(){
+  const details=draft().details[edge]??[];
+  $('savedDetails').replaceChildren();
+  for(const [i,detail] of details.entries()){
+    const row=document.createElement('div'), remove=document.createElement('button');
+    row.className='detail';remove.type='button';remove.className='outline';remove.textContent='Remove';
+    remove.setAttribute('aria-label','Remove '+detail.type);
+    remove.onclick=()=>{details.splice(i,1);listDetails();drawMap();};
+    row.append(stat(detail.type+(detail.values.length?' · '+detail.values.join(', '):'')+(detail.note?' · '+detail.note:'')),remove);
+    $('savedDetails').append(row);
+  }
+}
+$('fixtureForm').onsubmit=event=>{
+  event.preventDefault();
+  if(!fixture)return;
+  const inputs=Array.from($('fixtureFields').querySelectorAll('input'));
+  const fields={}, values=[];
+  for(const [i,input] of inputs.entries()){
+    const [name,unit]=fixtures[mode][fixture][i];
+    if(input.value===''||!Number.isFinite(input.valueAsNumber))continue;
+    fields[name]=input.valueAsNumber;
+    values.push(name+' '+fmt(input.valueAsNumber)+(unit==='count'?'':' '+unit));
+  }
+  const useFootprint=fixture==='Driveway Slab'&&$('slabFootprint').checked;
+  (draft().details[edge]??=[]).push({type:fixture,values,fields,useFootprint,note:$('detailNote').value.trim().replace(/\s+/g,' ')});
+  $('fixtureForm').hidden=true;fixture=null;listDetails();drawMap();
+};
+$('cancelDetail').onclick=()=>{$('fixtureForm').hidden=true;fixture=null;};
+$('dismiss').onclick=()=>$('drawer').close();
+$('drawer').addEventListener('close',()=>{if(screen==='map')drawMap();});
+function roofLines(roof,footprint){
+  const r=roofFromRise(roof.rise,footprint);
+  return [
+    '',
+    'ROOF AREA',
+    `Roof pitch: ${fmt(r.rise)}/12 (${fmt(r.angle)}°), ${roof.source.toLowerCase()}.`,
+    `Roof slope multiplier: ${r.multiplier.toFixed(4)}×.`,
+    `Horizontal building footprint: ${fmt(footprint)} sq ft.`,
+    `Estimated sloped roof area: ${fmt(r.area)} sq ft (single pitch, excludes overhangs and waste).`
+  ];
+}
+function description(){
+  const {shape,kind,details,roof}=draft();
+  const points=shape.points;
+  const lines=[
+    mode.toUpperCase()+' FIELD MEASUREMENTS',
+    'Source: '+kind,
+    'Corner treatment: '+(shape.squared?shape.squared+' near-right-angle corners squared':'Original angles'),
+    'Area: '+fmt(area(points))+' sq ft',
+    'Perimeter: '+fmt(perimeter(points))+' ft',
+    ...(roof?roofLines(roof,area(points)):[]),
+    '',
+    'CORNERS (X, Y IN FEET)',
+    ...points.map(([x,y],i)=>tag(i)+': ('+fmt(x)+', '+fmt(y)+')'),
+    '',
+    'EDGE DIMENSIONS AND DETAILS'
+  ];
+  for(const [i,pair] of outline(points).entries()){
+    lines.push(edgeName(i,points.length)+': '+fmt(length(...pair))+' ft');
+    for(const detail of details[i]??[]){
+      lines.push('  - '+detail.type+(detail.values.length?' | '+detail.values.join(' | '):'')+
+        (detail.note?' | '+detail.note:''));
+      lines.push(...tradeCalculations(detail,area(points)).map(line=>'    '+line));
+    }
+  }
+  return lines.join('\n');
+}
+$('copy').onclick=async()=>{
+  try{
+    await navigator.clipboard.writeText($('text').value);
+    $('copyStatus').textContent='Description copied.';
+  }catch{
+    $('text').focus();$('text').select();
+    $('copyStatus').textContent='Text selected. Use your device’s Copy command.';
+  }
+};
+const precisionSnap=(()=>{
+const EPS = 1e-9;
+const cross = ([ax,ay], [bx,by], [cx,cy]) => (bx-ax)*(cy-ay)-(by-ay)*(cx-ax);
+const edges = points => points.map((a,i) => [a,points[(i+1)%points.length]]);
+const area = points => Math.abs(edges(points).reduce((sum,[a,b]) => sum+a[0]*b[1]-a[1]*b[0],0))/2;
+
+/** Points are normalized image coordinates, tagged TL, TR, BR, BL. Output is in feet. */
+function calibrate(points, width, height, shape='rectangle') {
+  if (points.length !== 4 || ![width,height].every(n => Number.isFinite(n) && n > 0 && n <= 1000)) {
+    throw Error('Enter positive reference dimensions (up to 1,000 ft) and tag all four reference corners.');
+  }
+  const triangular=shape==='triangle';
+  let destination;
+  if (triangular) {
+    const [a,b,c,mark]=points;
+    const orientation=Math.sign(cross(a,b,c));
+    if (![cross(a,b,mark),cross(b,c,mark),cross(c,a,mark)].every(area=>area*orientation>1e-8)) {
+      throw Error('Tag the right-angle vertex, both leg tips, then the interior 2 × 2 in mark.');
+    }
+    destination=[[0,0],[1,0],[0,1],[.25,.25]];
+  } else {
+    const turns=points.map((p,i)=>cross(p,points[(i+1)%4],points[(i+2)%4]));
+    if (!turns.every(n=>n>1e-8)) throw Error('Tag the reference clockwise: upper left, upper right, lower right, lower left.');
+    destination=[[0,0],[1,0],[1,1],[0,1]];
+  }
+  const center=[0,1].map(axis=>points.reduce((sum,p)=>sum+p[axis],0)/4);
+  const rows = points.flatMap(([px,py],i) => {
+    const x=px-center[0], y=py-center[1], [u,v]=destination[i];
+    return [[x,y,1,0,0,0,-u*x,-u*y,u],[0,0,0,x,y,1,-v*x,-v*y,v]];
+  });
+  for (let i=0;i<8;i++) {
+    let pivot=i;
+    for (let j=i+1;j<8;j++) if (Math.abs(rows[j][i])>Math.abs(rows[pivot][i])) pivot=j;
+    if (Math.abs(rows[pivot][i])<EPS) throw Error('Reference corners are too close to a line.');
+    [rows[i],rows[pivot]]=[rows[pivot],rows[i]];
+    const divisor=rows[i][i];
+    rows[i]=rows[i].map(value => value/divisor);
+    for (let j=0;j<8;j++) {
+      if (j===i) continue;
+      const factor=rows[j][i];
+      rows[j]=rows[j].map((value,k) => value-factor*rows[i][k]);
+    }
+  }
+  const [a,b,c,d,e,f,g,h] = rows.map(row => row[8]);
+  function project([px,py]) {
+    const x=px-center[0], y=py-center[1], w=g*x+h*y+1;
+    if (w<=1e-6) throw Error('A tag lies beyond the calibrated plane’s horizon.');
+    const point=[width*(a*x+b*y+c)/w,height*(d*x+e*y+f)/w];
+    if (!point.every(n => Number.isFinite(n) && Math.abs(n)<=10000)) throw Error('A tag projects too far from the reference.');
+    return point;
+  }
+  function unproject([xFeet,yFeet]) {
+    const u=xFeet/width, v=yFeet/height;
+    const ax=a-u*g, ay=b-u*h, bx=d-v*g, by=e-v*h;
+    const tx=u-c, ty=v-f;
+    const determinant=ax*by-ay*bx;
+    if (Math.abs(determinant)<EPS) return null;
+    const x=(tx*by-ay*ty)/determinant, y=(ax*ty-tx*bx)/determinant;
+    if (g*x+h*y+1<=1e-6) return null;
+    return [x+center[0],y+center[1]];
+  }
+  function pixelScale([px,py],nativeWidth,nativeHeight) {
+    const x=px-center[0], y=py-center[1], denominator=g*x+h*y+1;
+    if (denominator<=1e-6) throw Error('A tag lies beyond the calibrated plane’s horizon.');
+    const u=a*x+b*y+c, v=d*x+e*y+f;
+    const aa=width*12*(a*denominator-u*g)/nativeWidth;
+    const ab=width*12*(b*denominator-u*h)/nativeHeight;
+    const ba=height*12*(d*denominator-v*g)/nativeWidth;
+    const bb=height*12*(e*denominator-v*h)/nativeHeight;
+    const xx=aa*aa+ba*ba, yy=ab*ab+bb*bb, xy=aa*ab+ba*bb;
+    const numerator=Math.sqrt((xx+yy+Math.hypot(xx-yy,2*xy))/2);
+    return {ipp:numerator/denominator**2,numerator,denominator};
+  }
+  points.forEach(project);
+  return {width,height,project,unproject,pixelScale};
+}
+
+
+const IPP_LIMIT = 0.08;
+const SEARCH_RADIUS = 15;
+
+function precisionReport(calibration, polygons, width, height) {
+  if (!(width > 0 && height > 0)) throw Error('Source pixel dimensions are missing.');
+  let localMin=Infinity, localMax=0, upper=0;
+  for (const polygon of polygons) {
+    if (!polygon.length) continue;
+    for (const [i,start] of polygon.entries()) {
+      const end=polygon[(i+1)%polygon.length];
+      let previous;
+      for (let step=0;step<=16;step++) {
+        const t=step/16;
+        const point=[start[0]+(end[0]-start[0])*t,start[1]+(end[1]-start[1])*t];
+        const current=calibration.pixelScale(point,width,height);
+        localMin=Math.min(localMin,current.ipp);
+        localMax=Math.max(localMax,current.ipp);
+        // The Jacobian's numerator is affine. Its spectral norm is convex.
+        // This bounds the continuous interval, including points between samples.
+        if (previous) {
+          upper=Math.max(upper,Math.max(previous.numerator,current.numerator)/
+            Math.min(previous.denominator,current.denominator)**2);
+        }
+        previous=current;
+      }
+    }
+  }
+  const samplingTolerance=Math.ceil(upper*300-1e-10)/100;
+  return {localMin,localMax,upper,samplingTolerance,passes:upper<=IPP_LIMIT+1e-12};
+}
+
+// Fit two coherent, nonparallel contrast edges inside the drop's native-pixel neighborhood.
+function refineCorner({data,width,height}, dropX, dropY) {
+  if (width<5 || height<5) return null;
+  const gray=new Float32Array(width*height);
+  const gx=new Float32Array(gray.length), gy=new Float32Array(gray.length), magnitude=new Float32Array(gray.length);
+  for (let i=0;i<gray.length;i++) gray[i]=.2126*data[4*i]+.7152*data[4*i+1]+.0722*data[4*i+2];
+  let strongest=0;
+  for (let y=1;y<height-1;y++) {
+    for (let x=1;x<width-1;x++) {
+      const i=y*width+x;
+      gx[i]=(gray[i-width+1]+2*gray[i+1]+gray[i+width+1]-gray[i-width-1]-2*gray[i-1]-gray[i+width-1])/8;
+      gy[i]=(gray[i+width-1]+2*gray[i+width]+gray[i+width+1]-gray[i-width-1]-2*gray[i-width]-gray[i-width+1])/8;
+      magnitude[i]=Math.hypot(gx[i],gy[i]);
+      if (Math.hypot(x+.5-dropX,y+.5-dropY)<=SEARCH_RADIUS) strongest=Math.max(strongest,magnitude[i]);
+    }
+  }
+  if (strongest<8) return null;
+  function at(x,y) {
+    const ix=Math.floor(x), iy=Math.floor(y), fx=x-ix, fy=y-iy, i=iy*width+ix;
+    return (1-fy)*((1-fx)*magnitude[i]+fx*magnitude[i+1])+
+      fy*((1-fx)*magnitude[i+width]+fx*magnitude[i+width+1]);
+  }
+  const points=[];
+  for (let y=2;y<height-2;y++) {
+    for (let x=2;x<width-2;x++) {
+      const i=y*width+x, center=magnitude[i];
+      if (center<Math.max(8,strongest*.18) || Math.hypot(x+.5-dropX,y+.5-dropY)>SEARCH_RADIUS) continue;
+      const nx=gx[i]/center, ny=gy[i]/center;
+      const left=at(x-nx,y-ny), right=at(x+nx,y+ny);
+      if (center<left || center<right) continue;
+      const curve=left-2*center+right;
+      const t=curve<-.01 ? Math.max(-.5,Math.min(.5,(left-right)/(2*curve))) : 0;
+      const px=x+.5-dropX+t*nx, py=y+.5-dropY+t*ny;
+      if (Math.hypot(px,py)<=SEARCH_RADIUS) points.push({x:px,y:py,nx,ny,weight:center});
+    }
+  }
+
+  const candidates=[];
+  for (let bin=0;bin<24;bin++) {
+    const a=Math.PI*bin/24, nx=Math.cos(a), ny=Math.sin(a);
+    const aligned=points.filter(p=>Math.abs(p.nx*nx+p.ny*ny)>.90);
+    const votes=new Map();
+    for (const p of aligned) {
+      const offset=Math.round(p.x*nx+p.y*ny);
+      votes.set(offset,(votes.get(offset)??0)+p.weight);
+    }
+    for (const [offset,weight] of votes) candidates.push({nx,ny,offset,weight,aligned});
+  }
+  candidates.sort((a,b)=>b.weight-a.weight);
+  const lines=[];
+  for (const {nx,ny,offset,aligned} of candidates.slice(0,48)) {
+    const support=aligned.filter(p=>Math.abs(p.x*nx+p.y*ny-offset)<=1.25);
+    if (support.length<5) continue;
+    const weight=support.reduce((sum,p)=>sum+p.weight,0);
+    const mx=support.reduce((sum,p)=>sum+p.x*p.weight,0)/weight;
+    const my=support.reduce((sum,p)=>sum+p.y*p.weight,0)/weight;
+    let xx=0, xy=0, yy=0;
+    for (const p of support) {
+      const x=p.x-mx, y=p.y-my;
+      xx+=p.weight*x*x;
+      xy+=p.weight*x*y;
+      yy+=p.weight*y*y;
+    }
+    const angle=.5*Math.atan2(2*xy,xx-yy);
+    const tx=Math.cos(angle), ty=Math.sin(angle);
+    const x=-ty, y=tx, d=x*mx+y*my;
+    if (Math.abs(x*nx+y*ny)<.88) continue;
+    const run=support.map(p=>p.x*tx+p.y*ty);
+    const low=Math.min(...run), high=Math.max(...run);
+    if (high-low<5) continue;
+    lines.push({x,y,d,tx,ty,low,high,weight});
+  }
+  let best;
+  for (const [i,a] of lines.entries()) {
+    for (let j=i+1;j<lines.length;j++) {
+      const b=lines[j], determinant=a.x*b.y-a.y*b.x;
+      if (Math.abs(determinant)<.48) continue;
+      const x=(a.d*b.y-a.y*b.d)/determinant, y=(a.x*b.d-a.d*b.x)/determinant;
+      const distance=Math.hypot(x,y);
+      if (distance>SEARCH_RADIUS || [a,b].some(l=>{
+        const s=x*l.tx+y*l.ty;
+        return s<l.low-5 || s>l.high+5;
+      })) continue;
+      const score=Math.min(a.weight,b.weight)*Math.abs(determinant)/(1+distance/8);
+      if (!best || score>best.score) best={x,y,score};
+    }
+  }
+  return best ? [dropX+best.x,dropY+best.y] : null;
+}
+
+function spanPrecision(spanInches, widthInches, heightInches, referenceIpp, measuredIpp) {
+  const multiplier=spanInches/Math.max(widthInches,heightInches);
+  // Pixel allowance for each endpoint of the measured run and both reference axes.
+  const scaleFraction=Math.max(3*referenceIpp/widthInches,3*referenceIpp/heightInches);
+  const tolerance=Math.ceil((3*measuredIpp+spanInches*scaleFraction)*100-1e-10)/100;
+  return {multiplier,tolerance,passes:tolerance<=.25};
+}
+
+  const byId=id=>document.getElementById(id);
+  const dialog=byId('snapDialog'), video=byId('snapVideo'), canvas=byId('snapCanvas');
+  const context=canvas.getContext('2d');
+  const loupe=byId('snapLoupe'), zoom=loupe.getContext('2d');
+  const patch=document.createElement('canvas'), patchContext=patch.getContext('2d',{willReadFrequently:true});
+  const presets={
+    door:{name:'80″ Door',width:36,height:80},
+    level:{name:'4-ft Level',width:48,height:2.25},
+    plate:{name:'1-Gang Wall Plate',width:2.75,height:4.5},
+    square:{name:'8″ Speed Square',width:8,height:8,shape:'triangle'},
+    note:{name:'3×3 Sticky Note',width:3,height:3}
+  };
+  let stream,image,preview,reference=[],ends=[],touched=[],gesture,session=0,referenceMode=true,target,measurement;
+  const status=message=>{byId('snapStatus').textContent=message;};
+  const info=()=>{
+    const preset=presets[byId('snapReference').value];
+    return preset===presets.door ? {...preset,width:Number(byId('snapDoorWidth').value)} : preset;
+  };
+  function stop(){
+    stream?.getTracks().forEach(track=>track.stop());
+    stream=null;video.srcObject=null;video.hidden=true;
+  }
+  function resetPoints(){
+    reference=[];ends=[];touched=[];gesture=null;referenceMode=true;
+    loupe.hidden=true;draw();update();
+  }
+  function setImage(photo,capture){
+    const width=photo.naturalWidth||photo.width, height=photo.naturalHeight||photo.height;
+    if(!(width>0&&height>0)) throw Error('This photo has no image data.');
+    const factor=Math.min(1,1500/Math.max(width,height));
+    const display=document.createElement('canvas');
+    display.width=Math.max(1,Math.round(width*factor));display.height=Math.max(1,Math.round(height*factor));
+    display.getContext('2d').drawImage(photo,0,0,display.width,display.height);
+    image?.photo.close?.();
+    image={photo,width,height,capture};preview=display;
+    canvas.width=display.width;canvas.height=display.height;canvas.hidden=false;
+    resetPoints();
+    status(`${capture} · ${width} × ${height} px`);
+  }
+  async function decode(blob){
+    if(typeof createImageBitmap==='function'){
+      try{return await createImageBitmap(blob,{imageOrientation:'from-image'});}catch{}
+    }
+    const photo=new Image(), url=URL.createObjectURL(blob);
+    try{
+      await new Promise((resolve,reject)=>{
+        photo.onload=resolve;photo.onerror=()=>reject(Error('Could not open the photo.'));photo.src=url;
+      });
+      return photo;
+    }finally{URL.revokeObjectURL(url);}
+  }
+  async function take(){
+    const token=++session;
+    stop();
+    byId('snapTake').disabled=true;
+    let picture;
+    try{
+      if(!navigator.mediaDevices?.getUserMedia)throw Error('Live capture needs HTTPS or localhost. Open a photo below.');
+      status('Opening rear camera…');
+      const camera=await navigator.mediaDevices.getUserMedia({
+        video:{facingMode:{ideal:'environment'},width:{ideal:4096},height:{ideal:3072}},audio:false
+      });
+      if(token!==session){camera.getTracks().forEach(t=>t.stop());return;}
+      stream=camera;video.srcObject=camera;video.hidden=false;
+      await video.play();
+      if(token!==session)return;
+      const track=camera.getVideoTracks()[0];
+      let capture='Camera still';
+      if(typeof ImageCapture==='function'&&track){
+        try{
+          const source=new ImageCapture(track);
+          let blob;
+          try{
+            const caps=await source.getPhotoCapabilities();
+            if(token!==session)return;
+            if(caps.imageWidth?.max&&caps.imageHeight?.max)blob=await source.takePhoto({
+              imageWidth:caps.imageWidth.max,imageHeight:caps.imageHeight.max
+            });
+          }catch{}
+          if(token!==session)return;
+          picture=await decode(blob??await source.takePhoto());
+        }catch{}
+      }
+      if(token!==session)return;
+      if(!picture){
+        capture='Video-frame fallback';
+        picture=document.createElement('canvas');
+        picture.width=video.videoWidth;picture.height=video.videoHeight;
+        picture.getContext('2d').drawImage(video,0,0,picture.width,picture.height);
+      }
+      setImage(picture,capture);
+      if(capture==='Video-frame fallback') status(byId('snapStatus').textContent+' · For a full-size still, use Phone camera photo.');
+    }catch(error){if(token===session)status(error.message);}
+    finally{
+      if(picture!==image?.photo)picture?.close?.();
+      if(token===session){stop();byId('snapTake').disabled=false;}
+    }
+  }
+  function draw(){
+    if(!image)return;
+    const {width,height}=canvas;
+    context.drawImage(preview,0,0,width,height);
+    const scale=width/(canvas.clientWidth||width);
+    const plot=(points,color,labels,closed=false)=>{
+      context.strokeStyle=color;context.fillStyle=color;context.lineWidth=2.5*scale;
+      context.beginPath();
+      for(const [i,[x,y]] of points.entries()){
+        if(i===0)context.moveTo(x*width,y*height);else context.lineTo(x*width,y*height);
+      }
+      if(closed)context.closePath();
+      context.stroke();
+      context.font=`bold ${15*scale}px system-ui`;
+      for(const [i,[u,v]] of labels.entries()){
+        const x=u*width,y=v*height;
+        context.beginPath();context.arc(x,y,5*scale,0,Math.PI*2);context.fill();
+        context.fillText(points===ends ? (i===0?'A':'B') : 'R'+(i+1),
+          Math.max(2*scale,Math.min(width-28*scale,x+9*scale)),Math.max(15*scale,y-8*scale));
+      }
+    };
+    plot(info().shape==='triangle'?reference.slice(0,3):reference,'#ffe266',reference,
+      reference.length===(info().shape==='triangle'?3:4)||reference.length===4);
+    plot(ends,'#6effd0',ends);
+  }
+  function update(){
+    const preset=info();
+    byId('snapDoorOption').hidden=byId('snapReference').value!=='door';
+    byId('snapDimensions').textContent=`${preset.width} × ${preset.height} in`;
+    byId('snapReferenceHelp').textContent=preset.shape==='triangle'
+      ? 'Mark a point 2 in from each leg inside the square. Tag the right angle, both leg tips, then the mark.'
+      : 'Tag upper left, upper right, lower right, then lower left. The reference and measured endpoints must lie on the same plane.';
+    byId('snapUndo').disabled=!reference.length;
+    byId('snapEditReference').disabled=reference.length!==4 || !!gesture;
+    byId('snapEditReference').textContent=referenceMode?'Use measurement handles':'Adjust reference pins';
+    measurement=null;
+    let result=image?'Tag the four reference points.':'Capture or open a photo to begin.';
+    if(image&&reference.length===4){
+      try{
+        const calibration=calibrate(reference,preset.width/12,preset.height/12,preset.shape);
+        if(ends.length===2){
+          const [a,b]=ends.map(calibration.project);
+          const lengthIn=Math.hypot(b[0]-a[0],b[1]-a[1])*12;
+          const base=preset.shape==='triangle'?reference.slice(0,3):reference;
+          const refIpp=precisionReport(calibration,[base],image.width,image.height).upper;
+          const runIpp=precisionReport(calibration,[ends],image.width,image.height).upper;
+          const {tolerance}=spanPrecision(lengthIn,preset.width,preset.height,refIpp,runIpp);
+          if(lengthIn<.01)throw Error('Move the handles apart.');
+          const locked=tolerance<=.15;
+          measurement={lengthIn,tolerance,locked,reference:preset.name,width:preset.width,height:preset.height};
+          result=touched.every(Boolean)
+            ? `${lengthIn.toFixed(2)}″ · ±${tolerance.toFixed(2)}″ estimated · ${locked?'Meets ±0.15″ target':'Above ±0.15″ target'}`
+            : 'Place both green handles A and B on the endpoints.';
+        }
+      }catch(error){result=error.message;}
+    }
+    byId('snapReading').textContent=result;
+    byId('snapSave').disabled=!measurement||!touched.every(Boolean)||!!gesture||referenceMode;
+  }
+  function useHandles(){
+    calibrate(reference,info().width/12,info().height/12,info().shape);
+    if(!ends.length){
+      ends=[[.40,.5],[.60,.5]];
+      touched=[false,false];
+    }
+    referenceMode=false;
+  }
+  function position(event){
+    const box=canvas.getBoundingClientRect(), clamp=n=>Math.max(0,Math.min(1,n));
+    return [clamp((event.clientX-box.left)/box.width),clamp((event.clientY-box.top)/box.height)];
+  }
+  function showLoupe(event,point){
+    const {width,height,photo}=image;
+    const size=128, box=canvas.getBoundingClientRect();
+    loupe.style.left=Math.max(5,Math.min(window.innerWidth-size-10,event.clientX-size/2))+'px';
+    loupe.style.top=Math.max(4,event.clientY-size-20)+'px';
+    const w=width*size/(box.width*4),h=height*size/(box.height*4);
+    zoom.fillStyle='#152526';zoom.fillRect(0,0,256,256);
+    zoom.drawImage(photo,point[0]*width-w/2,point[1]*height-h/2,w,h,0,0,256,256);
+    zoom.beginPath();zoom.moveTo(105,128);zoom.lineTo(151,128);zoom.moveTo(128,105);zoom.lineTo(128,151);
+    zoom.lineWidth=5;zoom.strokeStyle='#152526';zoom.stroke();
+    zoom.lineWidth=2;zoom.strokeStyle='white';zoom.stroke();
+    loupe.hidden=false;
+  }
+  function snap(point){
+    const {width,height,photo}=image;
+    const [x,y]=[point[0]*width,point[1]*height];
+    const left=Math.max(0,Math.floor(x)-18),top=Math.max(0,Math.floor(y)-18);
+    patch.width=Math.min(width-left,37);patch.height=Math.min(height-top,37);
+    patchContext.drawImage(photo,left,top,patch.width,patch.height,0,0,patch.width,patch.height);
+    const refined=refineCorner(patchContext.getImageData(0,0,patch.width,patch.height),x-left,y-top);
+    return refined?[(refined[0]+left)/width,(refined[1]+top)/height]:point;
+  }
+  canvas.onpointerdown=event=>{
+    if(!image||gesture||event.button!==0)return;
+    const point=position(event), box=canvas.getBoundingClientRect();
+    const list=referenceMode?reference:ends;
+    const distances=list.map(([x,y])=>Math.hypot((x-point[0])*box.width,(y-point[1])*box.height));
+    const nearest=distances.indexOf(Math.min(...distances));
+    const index=referenceMode&&list.length<4 ? list.length : nearest;
+    if(index<0)return;
+    gesture={id:event.pointerId,list,index,before:list[index]};
+    list[index]=point;
+    canvas.setPointerCapture(event.pointerId);
+    showLoupe(event,point);draw();update();
+  };
+  canvas.onpointermove=event=>{
+    if(gesture?.id!==event.pointerId)return;
+    const point=position(event);
+    gesture.list[gesture.index]=point;
+    showLoupe(event,point);draw();
+  };
+  canvas.onpointerup=event=>{
+    if(gesture?.id!==event.pointerId)return;
+    const point=position(event);
+    try{gesture.list[gesture.index]=snap(point);}catch{gesture.list[gesture.index]=point;}
+    if(gesture.list===ends)touched[gesture.index]=true;
+    gesture=null;loupe.hidden=true;
+    if(referenceMode&&reference.length===4&&!ends.length){
+      try{useHandles();}catch{}
+    }
+    draw();update();
+  };
+  canvas.onpointercancel=()=>{
+    if(!gesture)return;
+    if(gesture.before)gesture.list[gesture.index]=gesture.before;
+    else gesture.list.pop();
+    gesture=null;loupe.hidden=true;draw();update();
+  };
+  byId('snapEditReference').onclick=()=>{
+    if(referenceMode){try{useHandles();}catch(error){status(error.message);}}
+    else referenceMode=true;
+    draw();update();
+  };
+  byId('snapUndo').onclick=()=>{reference.pop();referenceMode=true;draw();update();};
+  byId('snapReference').onchange=resetPoints;
+  byId('snapDoorWidth').onchange=update;
+  byId('snapTake').onclick=take;
+  byId('snapFile').onchange=async event=>{
+    const file=event.target.files[0];
+    event.target.value='';
+    if(!file)return;
+    const token=++session;stop();
+    byId('snapTake').disabled=false;
+    let photo;
+    try{photo=await decode(file);if(token===session)setImage(photo,'Original phone photo');}
+    catch(error){if(token===session)status(error.message);}
+    finally{if(photo!==image?.photo)photo?.close?.();}
+  };
+  byId('snapDone').onclick=()=>dialog.close();
+  byId('snapSave').onclick=()=>{
+    if(!measurement||!target||!touched.every(Boolean))return;
+    const {lengthIn,tolerance,locked,reference:ref,width,height}=measurement;
+    const name=byId('snapName').value.trim().replace(/\s+/g,' ');
+    (target.draft.details[target.edge]??=[]).push({
+      type:name||'Precision Snap',
+      values:[lengthIn.toFixed(2)+' in', '±'+tolerance.toFixed(2)+' in estimated',
+        ref+' ('+width+' × '+height+' in)',locked?'Meets ±0.15 in target':'Above ±0.15 in target'],
+      note:''
+    });
+    dialog.close();listDetails();drawMap();
+  };
+  dialog.addEventListener('close',()=>{
+    session++;stop();image?.photo.close?.();image=null;preview=null;canvas.hidden=true;target=null;resetPoints();
+  });
+  window.addEventListener('pagehide',()=>{session++;stop();});
+  return (draft,edge)=>{
+    target={draft,edge};
+    byId('snapName').value='';
+    dialog.showModal();update();return take();
+  };
+})();
+$('edgeSnap').onclick=()=>precisionSnap(draft(),edge);
+(()=>{
+  const dialog=$('roofDialog'), indicator=$('roofReading');
+  let samples=[],fresh=0,generation=0,timer,lockedRise=null;
+  function update(){
+    const now=performance.now();
+    samples=samples.filter(item=>now-item.time<=850);
+    const rises=samples.map(item=>item.rise).sort((a,b)=>a-b);
+    const stable=samples.length>=5 && now-fresh<300 &&
+      samples.at(-1).time-samples[0].time>=350 && rises.at(-1)-rises[0]<=.40;
+    lockedRise=stable?Math.round(rises[Math.floor(rises.length/2)]*100)/100:null;
+    $('lockRoof').disabled=lockedRise===null;
+    if(lockedRise!==null)indicator.textContent=`Steady · ${fmt(lockedRise)}/12 pitch. Tap Lock pitch.`;
+    else if(rises.length)indicator.textContent=`Hold steady along the slope · about ${fmt(rises[Math.floor(rises.length/2)])}/12.`;
+    else indicator.textContent='Waiting for tilt. Enter a known pitch below if the sensor is unavailable.';
+  }
+  function read(event){
+    const rise=riseFromTilt(event.beta);
+    fresh=performance.now();
+    if(rise===null){samples=[];update();return;}
+    if(samples.length && fresh-samples.at(-1).time>300)samples=[];
+    samples.push({rise,time:fresh});
+    update();
+  }
+  function cleanup(){
+    generation++;window.removeEventListener('deviceorientation',read);
+    clearInterval(timer);samples=[];lockedRise=null;$('lockRoof').disabled=true;
+  }
+  function save(rise,source){
+    if(mode!=='Outdoor'||!draft().shape||!Number.isFinite(rise)||rise<0||rise>45)return;
+    draft().roof={rise,source};
+    cleanup();
+    dialog.close();
+    drawMap();
+  }
+  $('measureRoof').onclick=async()=>{
+    if(mode!=='Outdoor'||!draft().shape)return;
+    cleanup();
+    const token=generation;
+    $('manualRise').value=draft().roof?.rise??'';
+    $('clearRoof').disabled=!draft().roof;
+    dialog.showModal();update();
+    const api=window.DeviceOrientationEvent;
+    if(!api){indicator.textContent='Tilt unavailable. Enter a known pitch below.';return;}
+    try{
+      if(typeof api.requestPermission==='function'&&await api.requestPermission()!=='granted'){
+        if(token===generation)indicator.textContent='Motion permission was declined. Enter a known pitch below.';
+        return;
+      }
+      if(token!==generation)return;
+      window.addEventListener('deviceorientation',read);
+      timer=setInterval(update,250);
+    }catch{if(token===generation)indicator.textContent='Tilt unavailable. Enter a known pitch below.';}
+  };
+  $('lockRoof').onclick=()=>{update();if(lockedRise!==null)save(lockedRise,'Phone tilt');};
+  $('roofManualForm').onsubmit=event=>{
+    event.preventDefault();save($('manualRise').valueAsNumber,'Entered pitch');
+  };
+  $('clearRoof').onclick=()=>{draft().roof=null;dialog.close();drawMap();};
+  $('closeRoof').onclick=()=>dialog.close();
+  dialog.addEventListener('close',cleanup);
+  window.addEventListener('pagehide',cleanup);
+})();
+
+
+window.addEventListener('pagehide',stop);
+update();
+</script>
+</body>
+</html>
