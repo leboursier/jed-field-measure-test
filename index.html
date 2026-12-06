@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>J.E.D. Field Measure v4</title>
+<title>J.E.D. Field Measure v4.1</title>
 <style>
 :root{color-scheme:light;--ink:#152526;--muted:#546569;--line:#d8e1df;--paper:#f5f8f7;--accent:#116450;--light:#dcefe8;font:16px/1.4 system-ui,sans-serif}
 *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink)}button,input,textarea{font:inherit}button{border:0;border-radius:12px;min-height:44px;padding:.62rem .92rem;background:white;color:var(--ink);font-weight:650;cursor:pointer}button:focus-visible,input:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:3px solid #da822e;outline-offset:3px}button:disabled{opacity:.47;cursor:default}button.primary{background:var(--accent);color:white}button.outline{border:1px solid var(--line)}[hidden]{display:none!important}
@@ -17,23 +17,37 @@ main{max-width:52rem;margin:auto}.shell{padding:1rem}.camera{position:relative;i
 #snapLoupe{position:fixed;z-index:10;width:128px;height:128px;border:2px solid white;border-radius:50%;pointer-events:none;box-shadow:0 4px 15px #13252580}
 #snapReading{background:var(--light);padding:.65rem .8rem;border-radius:10px;font-weight:700}
 #snapDialog select{font:inherit;width:100%;padding:.55rem;border:1px solid #9eaeac;border-radius:9px;background:white}
+#walkCamera:xr-overlay{position:fixed;inset:0;height:auto;min-height:0;background:transparent}
+#walkCamera:xr-overlay:after{background:linear-gradient(transparent 75%,#081514d9)}
+#walkCamera .camera-foot .row button{min-width:max-content}
 .photo-dimension{stroke:#a04f24;stroke-width:2;vector-effect:non-scaling-stroke}.photo-end{fill:#a04f24}.map .photo-label{font-size:11px;fill:#713619}
 </style>
 </head>
 <body>
-<header><strong>J.E.D. Field Measure v4</strong><div class="seg" aria-label="Measurement mode"><button data-mode="Indoor" aria-pressed="true">Indoor</button><button data-mode="Outdoor" aria-pressed="false">Outdoor</button></div></header>
+<header><strong>J.E.D. Field Measure v4.1</strong><div class="seg" aria-label="Measurement mode"><button data-mode="Indoor" aria-pressed="true">Indoor</button><button data-mode="Outdoor" aria-pressed="false">Outdoor</button></div></header>
 <nav aria-label="Measurement steps"><button data-screen="walk" aria-current="step">Walk</button><button data-screen="map" disabled>Map</button><button data-screen="output" disabled>Output</button></nav>
 <main>
 <section id="walk" aria-label="Walk">
+<div class="camera" id="walkCamera">
+<video id="video" playsinline muted hidden></video>
+<div class="camera-head"><span id="count" class="badge">0 points</span><button id="stopCamera" class="outline" hidden>Close camera</button></div>
+<div class="standby" id="standby"><div class="row" style="justify-content:center"><button id="start" class="primary">Start Walk camera</button><button id="cameraFallback" class="outline">Fixed-spot camera</button></div></div>
+<div class="reticle" aria-hidden="true"></div>
+<div class="camera-foot"><p id="cameraStatus" role="status">Start the Walk camera and aim at each floor or ground corner.</p>
+<div class="row"><button id="drop" class="primary" disabled>Drop Corner</button><button id="walkClose" disabled>Close Shape</button><button id="walkPath" hidden disabled>Finish open path</button></div></div>
+</div>
+<canvas id="walkGL" hidden></canvas>
 <div class="shell">
 <h1>Measure a layout</h1>
 <p class="muted" id="walkHelp">Use tape or laser readings to set the scale of your map.</p>
-<details open><summary>Quick rectangle</summary>
+<details><summary>Quick rectangle</summary>
 <form id="rectangleForm" class="spaced">
 <div class="grid"><label>Length (ft)<input id="rectLength" type="number" min=".05" max="10000" step="any" required></label><label>Width (ft)<input id="rectWidth" type="number" min=".05" max="10000" step="any" required></label></div>
 <button class="primary spaced">Create rectangle</button>
 </form></details>
-<details open class="spaced"><summary>Measured corners or path points</summary>
+<details class="spaced"><summary>Lens height &amp; measured points</summary>
+<label class="spaced">Lens height for fixed-spot camera (ft)<input id="height" type="number" min="1" max="10" value="5" step="any"></label>
+<p class="muted">Tracked capture uses floor or ground hits. With fixed-spot capture, stay stationary and verify the estimated dimensions.</p>
 <p class="muted spaced">Enter X and Y offsets in feet from the same starting point. Start at 0, 0 and add points in order.</p>
 <form id="offsetForm">
 <div class="grid"><label>X offset (ft)<input id="x" type="number" step="any" required></label><label>Y offset (ft)<input id="y" type="number" step="any" required></label></div>
@@ -286,6 +300,8 @@ const draft=()=>drafts[mode];
 function notice(message){$('notice').textContent=message;$('notice').hidden=!message;}
 function show(next){
   if(next!=='walk'&&!draft().shape) return;
+  if(next!=='walk')endWalkCamera();
+  else if(!walkXR&&!walkStream)cameraStatus('Start the Walk camera and aim at each floor or ground corner.');
   screen=next;
   for(const id of ['walk','map','output']) $(id).hidden=id!==next;
   document.querySelectorAll('[data-screen]').forEach(button=>{
@@ -299,14 +315,16 @@ function show(next){
 }
 function update(){
   const {pins,shape}=draft();
+  $('count').textContent=pins.length+' '+(pins.length===1?'point':'points');
+  setCaptureControls();
   $('undo').disabled=!pins.length;
   $('reset').disabled=!pins.length;
   $('close').disabled=pins.length<3;
   $('finishPath').hidden=mode!=='Outdoor';
   $('finishPath').disabled=pins.length<2;
   $('close').textContent=mode==='Indoor'?'Close room':'Close boundary';
-  $('walkHelp').textContent=mode==='Indoor'?'Use measured offsets or two measured sides of a rectangular room.':
-    'Close a pad or slab boundary for area. Finish an open path for the total run.';
+  $('walkHelp').textContent=mode==='Indoor'?'Capture floor corners in order. Measured offsets and rectangles are available below.':
+    'Capture a closed pad for area or finish an open path for the total run.';
   $('pointList').replaceChildren(...pins.map(([x,y],i)=>{
     const row=document.createElement('li');row.textContent=tag(i)+' · '+fmt(x)+', '+fmt(y)+' ft';return row;
   }));
@@ -329,6 +347,170 @@ function add(point,kind){
   if(!allowGeometryEdit(d))return false;
   d.kind=kind;d.pins.push(point);clearDerived(d);update();return true;
 }
+const WALK_AR='Tracked camera';
+const WALK_TILT='Fixed-spot camera estimate';
+let cameraEpoch=0,walkStream,walkXR,hitSource,walkHeight,walkTimer,walkSamples=[],walkHit,walkOrigin,walkMessage='';
+const walkVideo=$('video'),walkOverlay=$('walkCamera');
+function cameraStatus(message){
+  if(message!==walkMessage){walkMessage=message;$('cameraStatus').textContent=message;}
+}
+function resetAim(){walkSamples=[];walkHit=null;$('drop').disabled=true;}
+function groundPoint(orientation,height){
+  const {alpha,beta,gamma}=orientation;
+  if(![alpha,beta,gamma,height].every(Number.isFinite)||height<1||height>10)return null;
+  const a=alpha*rad,b=beta*rad,g=gamma*rad;
+  const down=Math.cos(b)*Math.cos(g);
+  if(down<Math.sin(22*rad))return null;
+  const x=-Math.cos(a)*Math.sin(g)-Math.sin(a)*Math.sin(b)*Math.cos(g);
+  const y=-Math.sin(a)*Math.sin(g)+Math.cos(a)*Math.sin(b)*Math.cos(g);
+  return [height*x/down,height*y/down];
+}
+function trackedGround(hit,viewer){
+  if(!hit||!viewer||hit.emulatedPosition||viewer.emulatedPosition)return null;
+  const p=hit.transform.position,v=viewer.transform.position;
+  if(![p.x,p.y,p.z,v.x,v.y,v.z].every(Number.isFinite)||
+      hit.transform.matrix[5]<.85||p.y>v.y-.20||Math.hypot(p.x-v.x,p.y-v.y,p.z-v.z)>12)return null;
+  if(walkHeight!==undefined&&Math.abs(walkHeight-p.y)>.22)return null;
+  return {point:[p.x/.3048,p.z/.3048],height:p.y};
+}
+function acceptAim(result,source){
+  if(!result){resetAim();return;}
+  const now=performance.now();
+  if(walkSamples.length&&now-walkSamples.at(-1).time>220)resetAim();
+  walkSamples.push({...result,time:now});
+  walkSamples=walkSamples.filter(sample=>now-sample.time<=650).slice(-30);
+  const ordered=[0,1].map(axis=>walkSamples.map(sample=>sample.point[axis]).sort((a,b)=>a-b));
+  const middle=Math.floor(walkSamples.length/2), point=ordered.map(list=>list[middle]);
+  const stable=walkSamples.length>=5 && now-walkSamples[0].time>=200 &&
+    walkSamples.every(sample=>length(sample.point,point)<(source===WALK_AR?.21:.16));
+  walkHit=stable?{...result,point,time:now,source}:null;
+  setCaptureControls();
+  if(draft().pins.length&&draft().kind!==source){
+    cameraStatus('This shape uses a different measurement source. Finish it or clear points to switch methods.');
+  }else if(draft().pins.length&&draft().cameraEpoch!==cameraEpoch){
+    cameraStatus('The camera started a new session. Finish your saved pins or clear them before dropping more.');
+  }else cameraStatus(walkHit?'Corner ready. Tap Drop Corner.':'Hold the reticle steady over the corner.');
+}
+function readWalkMotion(event){
+  const point=groundPoint(event,$('height').valueAsNumber);
+  acceptAim(point&&{point},WALK_TILT);
+  if(!point)cameraStatus('Fixed-spot estimate: aim farther down at level ground. Keep the lens at one spot and enter its height.');
+}
+function setCaptureControls(){
+  const d=draft(), fresh=walkHit&&performance.now()-walkHit.time<=250;
+  $('drop').disabled=!fresh||!!(d.pins.length&&(d.kind!==walkHit?.source||d.cameraEpoch!==cameraEpoch));
+  $('height').disabled=d.kind===WALK_TILT&&d.pins.length>0;
+  $('walkClose').disabled=d.pins.length<3;
+  $('walkPath').hidden=mode!=='Outdoor';
+  $('walkPath').disabled=d.pins.length<2;
+}
+function endWalkCamera(){
+  cameraEpoch++;
+  resetAim();walkHeight=undefined;walkOrigin=undefined;
+  clearInterval(walkTimer);window.removeEventListener('deviceorientation',readWalkMotion);
+  walkStream?.getTracks().forEach(track=>track.stop());walkStream=null;
+  walkVideo.srcObject=null;walkVideo.hidden=true;
+  hitSource?.cancel();hitSource=null;
+  const previous=walkXR;walkXR=null;
+  if(previous)void previous.end().catch(()=>{});
+  $('standby').hidden=false;$('stopCamera').hidden=true;
+}
+async function startWalkCamera(){
+  const token=++cameraEpoch;
+  resetAim();
+  $('start').disabled=true;
+  $('cameraFallback').disabled=true;
+  cameraStatus('Starting tracked camera…');
+  let session,hit;
+  try{
+    if(!navigator.xr)throw Error('Tracked AR is unavailable in this browser.');
+    session=await navigator.xr.requestSession('immersive-ar',{
+      requiredFeatures:['hit-test','dom-overlay'],domOverlay:{root:walkOverlay}
+    });
+    if(token!==cameraEpoch){await session.end();return;}
+    const gl=$('walkGL').getContext('webgl',{xrCompatible:true,alpha:true});
+    if(!gl)throw Error('AR rendering is unavailable.');
+    if(gl.makeXRCompatible)await gl.makeXRCompatible();
+    const layer=new XRWebGLLayer(session,gl);
+    session.updateRenderState({baseLayer:layer});
+    const world=await session.requestReferenceSpace('local');
+    const viewer=await session.requestReferenceSpace('viewer');
+    hit=await session.requestHitTestSource({space:viewer});
+    if(token!==cameraEpoch){hit.cancel();await session.end();return;}
+    hitSource=hit;walkXR=session;$('standby').hidden=true;$('stopCamera').hidden=false;
+    world.addEventListener('reset',()=>{
+      if(walkXR===session){
+        endWalkCamera();
+        cameraStatus('Tracking reset. Finish the saved points or clear them to start a fresh scan.');
+      }
+    });
+    session.addEventListener('end',()=>{
+      if(walkXR===session){endWalkCamera();cameraStatus('Camera closed. Your captured points are still here.');}
+    });
+    const frame=(_,sample)=>{
+      if(walkXR!==session)return;
+      gl.bindFramebuffer(gl.FRAMEBUFFER,layer.framebuffer);gl.clearColor(0,0,0,0);
+      gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+      const pose=sample.getViewerPose(world);
+      const result=sample.getHitTestResults(hit).map(item=>item.getPose(world))
+        .map(candidate=>trackedGround(candidate,pose)).find(Boolean);
+      acceptAim(result,WALK_AR);
+      if(!result)cameraStatus(mode==='Outdoor'
+        ? 'No stable ground hit. Aim at nearby textured ground and move the phone slowly.'
+        : 'No stable floor hit. Aim near the floor corner and move the phone slowly.');
+      session.requestAnimationFrame(frame);
+    };
+    session.requestAnimationFrame(frame);
+  }catch{
+    hit?.cancel();
+    if(session)await session.end().catch(()=>{});
+    if(token===cameraEpoch)cameraStatus('Tracked AR could not start. Choose Fixed-spot camera or use measured offsets below.');
+  }finally{$('start').disabled=false;$('cameraFallback').disabled=false;}
+}
+async function startFixedCamera(){
+  const token=++cameraEpoch;
+  $('start').disabled=true;$('cameraFallback').disabled=true;
+  try{
+    if(!navigator.mediaDevices?.getUserMedia)throw Error('Camera access requires HTTPS and camera permission.');
+    let permission=Promise.resolve(true);
+    if(typeof window.DeviceOrientationEvent?.requestPermission==='function'){
+      permission=window.DeviceOrientationEvent.requestPermission().then(value=>value==='granted').catch(()=>false);
+    }
+    const camera=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'}}});
+    if(token!==cameraEpoch){camera.getTracks().forEach(track=>track.stop());return;}
+    walkStream=camera;walkVideo.srcObject=camera;walkVideo.hidden=false;await walkVideo.play();
+    if(!await permission)throw Error('Motion access was denied. Enable it in Safari Settings or enter measured offsets.');
+    if(token!==cameraEpoch)return;
+    $('standby').hidden=true;$('stopCamera').hidden=false;
+    window.addEventListener('deviceorientation',readWalkMotion);
+    walkTimer=setInterval(setCaptureControls,250);
+    cameraStatus('Fixed-spot estimate. Set the lens height below, stay in one spot, and aim down at level ground.');
+  }catch(error){if(token===cameraEpoch){endWalkCamera();cameraStatus(error.message);}}
+  finally{$('start').disabled=false;$('cameraFallback').disabled=false;}
+}
+$('start').onclick=()=>navigator.xr ? startWalkCamera() : startFixedCamera();
+$('cameraFallback').onclick=startFixedCamera;
+$('stopCamera').onclick=()=>{endWalkCamera();cameraStatus('Camera closed. Your captured points are still here.');};
+$('height').oninput=resetAim;
+$('walkClose').onclick=()=>finishLayout(false);
+$('walkPath').onclick=()=>finishLayout(true);
+walkOverlay.addEventListener('beforexrselect',event=>event.preventDefault());
+$('drop').onclick=()=>{
+  const latest=walkHit,d=draft();
+  if(!latest||performance.now()-latest.time>250)return;
+  if(d.pins.length&&(d.kind!==latest.source||d.cameraEpoch!==cameraEpoch))return;
+  try{
+    const origin=walkOrigin??latest.point;
+    if(add(minus(latest.point,origin),latest.source)){
+      walkOrigin=origin;walkHeight??=latest.height;
+      d.cameraEpoch=cameraEpoch;
+      resetAim();
+      cameraStatus('Corner saved. Aim at the next corner.');
+    }
+  }catch(error){cameraStatus(error.message);}
+};
+window.addEventListener('pagehide',endWalkCamera);
+
 $('rectangleForm').onsubmit=event=>{
   event.preventDefault();
   const d=draft(), l=$('rectLength').valueAsNumber, w=$('rectWidth').valueAsNumber;
@@ -347,11 +529,11 @@ $('offsetForm').onsubmit=event=>{
 };
 $('undo').onclick=()=>{
   const d=draft();if(!allowGeometryEdit(d))return;
-  d.pins.pop();clearDerived(d);if(!d.pins.length)d.kind=null;update();
+  d.pins.pop();clearDerived(d);if(!d.pins.length){d.kind=null;walkOrigin=walkHeight=undefined;}update();
 };
 $('reset').onclick=()=>{
   const d=draft();if(!allowGeometryEdit(d))return;
-  clearDerived(d);d.pins=[];d.kind=null;notice('Points cleared.');update();
+  endWalkCamera();clearDerived(d);d.pins=[];d.kind=null;notice('Points cleared.');update();
 };
 function finishLayout(open){
   const d=draft();
@@ -379,7 +561,9 @@ $('backMap').onclick=()=>show('map');
 document.querySelectorAll('[data-screen]').forEach(button=>button.onclick=()=>show(button.dataset.screen));
 document.querySelectorAll('[data-mode]').forEach(button=>button.onclick=()=>{
   if(mode===button.dataset.mode)return;
+  endWalkCamera();
   mode=button.dataset.mode;
+  cameraStatus(mode==='Outdoor'?'Start the Walk camera and aim at ground-level corners.':'Start the Walk camera and aim at floor corners.');
   document.querySelectorAll('[data-mode]').forEach(item=>item.setAttribute('aria-pressed',item===button));
   notice('');show(draft().shape?'map':'walk');
 });
@@ -423,7 +607,8 @@ function drawMap(){
   $('mapTitle').textContent=open?'Outdoor path':mode+' map';
   $('stats').replaceChildren(...(open ? [stat(fmt(size.run)+' ft total run')] :
     [stat(fmt(size.area)+' sq ft'),stat(fmt(size.run)+' ft perimeter')]));
-  $('mapNote').textContent=kind+' · '+(squared?squared+' corners squared':'Original corner angles')+'. Tap any edge to measure or add details.';
+  $('mapNote').textContent=kind+' · '+(squared?squared+' corners squared':'Original corner angles')+
+    (kind===WALK_TILT?'. Check estimated lengths against a tape or laser.':'. Tap any edge to measure or add details.');
   const xs=points.map(p=>p[0]),ys=points.map(p=>p[1]);
   const lowX=Math.min(...xs),lowY=Math.min(...ys),spanX=Math.max(...xs)-lowX,spanY=Math.max(...ys)-lowY;
   const scale=Math.min(284/(spanX||1),178/(spanY||1));
