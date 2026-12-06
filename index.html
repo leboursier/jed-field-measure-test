@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>J.E.D. Field Measure</title>
+<title>J.E.D. Field Measure v4</title>
 <style>
 :root{color-scheme:light;--ink:#152526;--muted:#546569;--line:#d8e1df;--paper:#f5f8f7;--accent:#116450;--light:#dcefe8;font:16px/1.4 system-ui,sans-serif}
 *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink)}button,input,textarea{font:inherit}button{border:0;border-radius:12px;min-height:44px;padding:.62rem .92rem;background:white;color:var(--ink);font-weight:650;cursor:pointer}button:focus-visible,input:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:3px solid #da822e;outline-offset:3px}button:disabled{opacity:.47;cursor:default}button.primary{background:var(--accent);color:white}button.outline{border:1px solid var(--line)}[hidden]{display:none!important}
@@ -16,30 +16,33 @@ main{max-width:52rem;margin:auto}.shell{padding:1rem}.camera{position:relative;i
 #snapCanvas{touch-action:none;cursor:crosshair}
 #snapLoupe{position:fixed;z-index:10;width:128px;height:128px;border:2px solid white;border-radius:50%;pointer-events:none;box-shadow:0 4px 15px #13252580}
 #snapReading{background:var(--light);padding:.65rem .8rem;border-radius:10px;font-weight:700}
-#snapReference{font:inherit;width:100%;padding:.55rem;border:1px solid #9eaeac;border-radius:9px;background:white}
+#snapDialog select{font:inherit;width:100%;padding:.55rem;border:1px solid #9eaeac;border-radius:9px;background:white}
+.photo-dimension{stroke:#a04f24;stroke-width:2;vector-effect:non-scaling-stroke}.photo-end{fill:#a04f24}.map .photo-label{font-size:11px;fill:#713619}
 </style>
 </head>
 <body>
-<header><strong>J.E.D. Field Measure</strong><div class="seg" aria-label="Measurement mode"><button data-mode="Indoor" aria-pressed="true">Indoor</button><button data-mode="Outdoor" aria-pressed="false">Outdoor</button></div></header>
+<header><strong>J.E.D. Field Measure v4</strong><div class="seg" aria-label="Measurement mode"><button data-mode="Indoor" aria-pressed="true">Indoor</button><button data-mode="Outdoor" aria-pressed="false">Outdoor</button></div></header>
 <nav aria-label="Measurement steps"><button data-screen="walk" aria-current="step">Walk</button><button data-screen="map" disabled>Map</button><button data-screen="output" disabled>Output</button></nav>
 <main>
 <section id="walk" aria-label="Walk">
-<div class="camera">
-<video id="video" playsinline muted hidden></video>
-<div class="camera-head"><span id="count" class="badge">0 corners</span><button id="undo" class="outline" disabled>Undo</button></div>
-<div class="standby" id="standby"><button id="start" class="primary">Start camera</button></div>
-<div class="reticle" aria-hidden="true"></div>
-<div class="camera-foot"><p id="cameraStatus" role="status">Start the camera, enter measured offsets, or try a sample.</p><div class="row"><button id="drop" class="primary" disabled>Drop Corner</button><button id="close" disabled>Close Shape</button></div></div>
-</div>
 <div class="shell">
-<details id="captureSettings"><summary>Capture settings &amp; measured offsets</summary>
-<p class="muted spaced">For camera corners, hold the lens at one fixed spot and height. Rotate to aim at level ground. This preview estimates distances from phone tilt.</p>
-<label>Camera lens height (ft)<input id="height" type="number" min="1" max="10" step="any" value="5"></label>
-<p class="muted spaced">For measured corners, enter horizontal offsets in feet from one fixed origin. Enter corners in boundary order.</p>
-<div class="grid"><label>X offset (ft)<input id="x" type="number" step="any"></label><label>Y offset (ft)<input id="y" type="number" step="any"></label></div>
-<button id="manual" class="outline spaced">Add measured corner</button>
+<h1>Measure a layout</h1>
+<p class="muted" id="walkHelp">Use tape or laser readings to set the scale of your map.</p>
+<details open><summary>Quick rectangle</summary>
+<form id="rectangleForm" class="spaced">
+<div class="grid"><label>Length (ft)<input id="rectLength" type="number" min=".05" max="10000" step="any" required></label><label>Width (ft)<input id="rectWidth" type="number" min=".05" max="10000" step="any" required></label></div>
+<button class="primary spaced">Create rectangle</button>
+</form></details>
+<details open class="spaced"><summary>Measured corners or path points</summary>
+<p class="muted spaced">Enter X and Y offsets in feet from the same starting point. Start at 0, 0 and add points in order.</p>
+<form id="offsetForm">
+<div class="grid"><label>X offset (ft)<input id="x" type="number" step="any" required></label><label>Y offset (ft)<input id="y" type="number" step="any" required></label></div>
+<button id="manual" class="outline spaced">Add measured point</button>
+</form>
+<ol id="pointList"></ol>
+<div class="row"><button id="undo" class="outline" disabled>Undo point</button><button id="close" class="primary" disabled>Close boundary</button><button id="finishPath" class="primary" hidden disabled>Finish open path</button></div>
 </details>
-<div class="row spaced"><button id="sample" class="outline">Try sample shape</button><button id="reset" class="outline" disabled>Clear corners</button></div>
+<div class="row spaced"><button id="sample" class="outline">Try sample shape</button><button id="reset" class="outline" disabled>Clear points</button></div>
 </div>
 </section>
 <section id="map" class="shell" hidden aria-label="Top-down map">
@@ -47,6 +50,7 @@ main{max-width:52rem;margin:auto}.shell{padding:1rem}.camera{position:relative;i
 <div id="stats" class="stats"></div>
 <p id="mapNote" class="muted"></p>
 <div id="roofTools" hidden><button id="measureRoof" class="outline" type="button">Measure Roof Pitch</button>
+<button id="roofSectionsButton" class="outline" type="button">Roof sections</button>
 <p id="roofStats" class="muted spaced" hidden></p></div>
 <svg class="map" id="plan" viewBox="0 0 440 320" aria-label="Interactive top-down shape"></svg>
 <div id="edgeList" class="edge-list" aria-label="Select measured edge"></div>
@@ -63,7 +67,12 @@ main{max-width:52rem;margin:auto}.shell{padding:1rem}.camera{position:relative;i
 </main>
 <dialog id="drawer" aria-labelledby="drawerTitle">
 <div class="drawer-head"><div><h2 id="drawerTitle"></h2><p id="drawerLength" class="muted"></p></div><button id="dismiss" class="outline" aria-label="Close details">Close</button></div>
-<button id="edgeSnap" class="primary spaced">Precision Snap</button>
+<div class="row spaced"><button id="edgeSnap" class="primary">Precision Snap</button><button id="checkEdge" class="outline">Apply tape / laser length</button></div>
+<form id="edgeCorrection" hidden>
+<label>Confirmed full edge length (in)<input id="edgeInches" type="number" min=".6" max="120000" step="any" required></label>
+<p id="edgePreview" role="status"></p>
+<button id="applyEdge" type="submit" disabled>Apply shown changes</button>
+</form>
 <div id="fixtureOptions" class="grid"></div>
 <form id="fixtureForm" hidden>
 <h2 id="fixtureTitle"></h2><div class="grid" id="fixtureFields"></div>
@@ -76,6 +85,15 @@ main{max-width:52rem;margin:auto}.shell{padding:1rem}.camera{position:relative;i
 <div id="savedDetails" class="spaced"></div>
 </dialog>
 
+<dialog id="roofSectionsDialog" aria-labelledby="sectionsTitle">
+<div class="drawer-head"><h2 id="sectionsTitle">Roof sections</h2><button id="closeSections" class="outline">Close</button></div>
+<p class="muted">Enter the horizontal projected area for each separate roof section. Use the building footprint as the coverage check.</p>
+<form id="roofSectionForm">
+<div class="grid"><label>Section name<input id="sectionName" maxlength="60" required></label>
+<label>Horizontal area (sq ft)<input id="sectionArea" type="number" min=".01" step="any" required></label>
+<label>Rise per 12 in of run<input id="sectionRise" type="number" min="0" max="45" step="any" required></label></div>
+<button class="primary spaced">Add section</button></form>
+<div id="sectionList"></div><p id="sectionStatus" role="status"></p></dialog>
 <dialog id="roofDialog" aria-labelledby="roofTitle">
 <div class="drawer-head"><div><h2 id="roofTitle">Measure Roof Pitch</h2><p class="muted">Single-pitch roof area estimate</p></div><button id="closeRoof" class="outline">Close</button></div>
 <p>From a safe position, align the phone’s long edge uphill along an accessible surface or a straightedge set to the roof slope. Hold steady, then lock the reading.</p>
@@ -100,6 +118,8 @@ main{max-width:52rem;margin:auto}.shell{padding:1rem}.camera{position:relative;i
 <canvas id="snapLoupe" width="256" height="256" aria-hidden="true" hidden></canvas>
 <div class="row spaced"><button id="snapUndo" class="outline" disabled>Undo reference point</button><button id="snapEditReference" class="outline" disabled>Adjust reference pins</button></div>
 <p id="snapReading" aria-live="polite"></p>
+<div class="grid"><label>Show on map as<select id="snapKind"><option value="feature">Feature along edge</option><option value="offset">Centerline / offset from edge start</option><option value="wall">Full edge check</option></select></label><label id="snapOffsetField">Start offset from edge start (in)<input id="snapOffset" type="number" min="0" max="120000" step="any" inputmode="decimal" placeholder="Enter to position on map"></label></div>
+<p id="snapMapHint" class="muted spaced"></p>
 <label>Measurement label<input id="snapName" maxlength="80" placeholder="e.g. Tub alcove width"></label>
 <button id="snapSave" class="primary spaced" disabled>Save to edge</button>
 </dialog>
@@ -163,16 +183,36 @@ function square(points){
   const squared=near.filter((flag,i)=>flag && Math.abs(Math.cos(lines[i].angle-lines.at(i-1).angle))<1e-8).length;
   return safe ? {points:adjusted,squared} : {points,squared:0};
 }
-function groundPoint(orientation,height){
-  const {alpha,beta,gamma}=orientation;
-  if(![alpha,beta,gamma,height].every(Number.isFinite)||height<1||height>10) return null;
-  const a=alpha*rad,b=beta*rad,g=gamma*rad;
-  const z=-Math.cos(b)*Math.cos(g);
-  if(z>-.16) return null;
-  const x=-Math.cos(a)*Math.sin(g)-Math.sin(a)*Math.sin(b)*Math.cos(g);
-  const y=-Math.sin(a)*Math.sin(g)+Math.cos(a)*Math.sin(b)*Math.cos(g);
-  const t=-height/z;
-  return t<=65 ? [t*x,t*y] : null;
+function layoutEdges(points,open){
+  return open ? points.slice(0,-1).map((point,i)=>[point,points[i+1]]) : outline(points);
+}
+function layoutSize(shape){
+  return {area:shape.open?null:area(shape.points),
+    run:layoutEdges(shape.points,shape.open).reduce((sum,pair)=>sum+length(...pair),0)};
+}
+function dimensionFits(item,spanFt){
+  return item.offsetIn!==null && (item.type==='offset'
+    ? item.offsetIn<=spanFt*12+.01 : item.offsetIn+item.lengthIn<=spanFt*12+.01);
+}
+function correctedEdge(d,index,inches){
+  const {shape,details,applied}=d;
+  const sides=layoutEdges(shape.points,shape.open);
+  const [a,b]=sides[index], original=length(a,b);
+  if(!Number.isFinite(inches)||inches<.6||original<.05)throw Error('Enter a positive wall length.');
+  const ratio=inches/12/original, end=(index+1)%shape.points.length;
+  const points=shape.points.map((point,i)=>i===end?[a[0]+(b[0]-a[0])*ratio,a[1]+(b[1]-a[1])*ratio]:point);
+  const next=layoutEdges(points,shape.open);
+  if((!shape.open&&!valid(points))||next.some(pair=>length(...pair)<.05))throw Error('That correction would make the layout invalid.');
+  for(const [i,pair] of next.entries()){
+    if(i!==index&&applied[i]&&Math.abs(length(...pair)*12-applied[i].lengthIn)>.01){
+      throw Error('This would change another confirmed edge. Review the two measurements together.');
+    }
+    if((details[i]??[]).some(({dimension:item})=>item&&dimensionFits(item,length(...sides[i]))&&!dimensionFits(item,length(...pair)))){
+      throw Error('This would move an existing dimension beyond its edge.');
+    }
+  }
+  return {points,changes:next.flatMap((pair,i)=>Math.abs(length(...pair)-length(...sides[i]))>.0001 ?
+    [{i,from:length(...sides[i]),to:length(...pair)}]:[])};
 }
 
 function roofFromRise(rise,footprint){
@@ -240,24 +280,12 @@ const fixtures={
     'Door Opening':[['Width','in'],['Height','in'],['Distance from edge start','ft'],['Quantity','count']]
   }
 };
-const drafts=Object.fromEntries(Object.keys(fixtures).map(key=>[key,{pins:[],shape:null,kind:null,details:{},roof:null}]));
-let mode='Indoor',screen='walk',stream=null,generation=0,motion=null,edge=0,fixture=null;
+const drafts=Object.fromEntries(Object.keys(fixtures).map(key=>[key,{pins:[],shape:null,kind:null,details:{},roof:null,applied:{},roofSections:[]}]));
+let mode='Indoor',screen='walk',edge=0,fixture=null;
 const draft=()=>drafts[mode];
-const status=message=>{$('cameraStatus').textContent=message;};
 function notice(message){$('notice').textContent=message;$('notice').hidden=!message;}
-function stop(){
-  generation++;
-  stream?.getTracks().forEach(track=>track.stop());
-  stream=null;motion=null;$('video').srcObject=null;$('video').hidden=true;$('standby').hidden=false;
-  window.removeEventListener('deviceorientation',readMotion);
-}
-function readMotion(event){
-  motion={alpha:event.alpha,beta:event.beta,gamma:event.gamma,time:performance.now()};
-  update();
-}
 function show(next){
   if(next!=='walk'&&!draft().shape) return;
-  if(next!=='walk') stop();
   screen=next;
   for(const id of ['walk','map','output']) $(id).hidden=id!==next;
   document.querySelectorAll('[data-screen]').forEach(button=>{
@@ -270,16 +298,26 @@ function show(next){
   window.scrollTo(0,0);
 }
 function update(){
-  const {pins,shape,kind}=draft();
-  $('count').textContent=pins.length+' '+(pins.length===1?'corner':'corners');
+  const {pins,shape}=draft();
   $('undo').disabled=!pins.length;
   $('reset').disabled=!pins.length;
   $('close').disabled=pins.length<3;
-  $('drop').disabled=!stream || !motion || performance.now()-motion.time>400 ||
-    (kind!==null && kind!=='Camera tilt estimate') || !groundPoint(motion,$('height').valueAsNumber);
-  $('manual').disabled=kind!==null && kind!=='Measured offsets';
-  $('height').disabled=kind==='Camera tilt estimate' && pins.length>0;
+  $('finishPath').hidden=mode!=='Outdoor';
+  $('finishPath').disabled=pins.length<2;
+  $('close').textContent=mode==='Indoor'?'Close room':'Close boundary';
+  $('walkHelp').textContent=mode==='Indoor'?'Use measured offsets or two measured sides of a rectangular room.':
+    'Close a pad or slab boundary for area. Finish an open path for the total run.';
+  $('pointList').replaceChildren(...pins.map(([x,y],i)=>{
+    const row=document.createElement('li');row.textContent=tag(i)+' · '+fmt(x)+', '+fmt(y)+' ft';return row;
+  }));
   document.querySelectorAll('[data-screen]').forEach(button=>button.disabled=button.dataset.screen!=='walk'&&!shape);
+}
+function clearDerived(d){
+  d.shape=null;d.details={};d.roof=null;d.applied={};d.roofSections=[];
+}
+function allowGeometryEdit(d){
+  return !d.shape || (!Object.keys(d.details).some(i=>d.details[i].length)&&!Object.keys(d.applied).length&&!d.roof&&!d.roofSections.length) ||
+    window.confirm('Changing the outline clears its saved edge details, corrections and roof measurements. Continue?');
 }
 function add(point,kind){
   const d=draft();
@@ -288,58 +326,51 @@ function add(point,kind){
   if(point.some(n=>Math.abs(n)>10000)) throw Error('Use offsets within 10,000 ft of the origin.');
   if(d.pins.some(p=>length(p,point)<.12)) throw Error('That corner is already pinned.');
   if(d.pins.length>=80) throw Error('This prototype stores up to 80 corners per shape.');
-  d.kind=kind;d.pins.push(point);d.shape=null;d.details={};d.roof=null;update();
+  if(!allowGeometryEdit(d))return false;
+  d.kind=kind;d.pins.push(point);clearDerived(d);update();return true;
 }
-$('start').onclick=async()=>{
-  if(!navigator.mediaDevices?.getUserMedia){
-    status('Live capture needs HTTPS or localhost. Measured offsets and the sample work here.');
+$('rectangleForm').onsubmit=event=>{
+  event.preventDefault();
+  const d=draft(), l=$('rectLength').valueAsNumber, w=$('rectWidth').valueAsNumber;
+  const points=[[0,0],[l,0],[l,w],[0,w]];
+  if(!Number.isFinite(l)||!Number.isFinite(w)||!valid(points)){notice('Enter positive rectangle dimensions.');return;}
+  if(!allowGeometryEdit(d))return;
+  clearDerived(d);
+  Object.assign(d,{pins:points,shape:{points,squared:0,open:false},kind:'Measured rectangle'});
+  notice('');show('map');
+};
+$('offsetForm').onsubmit=event=>{
+  event.preventDefault();
+  try{
+    if(add([$('x').valueAsNumber,$('y').valueAsNumber],'Measured offsets'))notice('Measured point added.');
+  }catch(error){notice(error.message);}
+};
+$('undo').onclick=()=>{
+  const d=draft();if(!allowGeometryEdit(d))return;
+  d.pins.pop();clearDerived(d);if(!d.pins.length)d.kind=null;update();
+};
+$('reset').onclick=()=>{
+  const d=draft();if(!allowGeometryEdit(d))return;
+  clearDerived(d);d.pins=[];d.kind=null;notice('Points cleared.');update();
+};
+function finishLayout(open){
+  const d=draft();
+  if(d.shape&&!!d.shape.open===open){notice('');show('map');return;}
+  if(open ? d.pins.length<2 : !valid(d.pins)){
+    notice(open?'Add at least two measured points.':'Add at least three distinct corners in order without crossing edges.');
     return;
   }
-  const token=++generation;
-  $('start').disabled=true;
-  try{
-    let permission=Promise.resolve(true);
-    if(typeof window.DeviceOrientationEvent?.requestPermission==='function'){
-      permission=window.DeviceOrientationEvent.requestPermission().then(result=>result==='granted').catch(()=>false);
-    }
-    const camera=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'}}});
-    if(token!==generation){camera.getTracks().forEach(track=>track.stop());return;}
-    stream=camera;$('video').srcObject=stream;$('video').hidden=false;await $('video').play();
-    const allowed=await permission;
-    if(token!==generation)return;
-    $('standby').hidden=true;
-    if(allowed) window.addEventListener('deviceorientation',readMotion);
-    status(allowed ? 'Stay in one spot. Aim down at each floor or ground corner, then tap Drop Corner.' :
-      'Motion unavailable. Use measured offsets or try a sample shape.');
-  }catch(error){
-    if(token===generation){stop();status('Camera unavailable. Use measured offsets or the sample.');}
-  }finally{$('start').disabled=false;update();}
-};
-$('drop').onclick=()=>{
-  if(!motion||performance.now()-motion.time>400){status('Wait for a fresh phone orientation reading.');return;}
-  const point=groundPoint(motion,$('height').valueAsNumber);
-  if(!point){status('Aim lower at level ground.');return;}
-  try{add(point,'Camera tilt estimate');status('Corner saved. Rotate in place to the next corner.');}
-  catch(error){status(error.message);}
-};
-$('manual').onclick=()=>{
-  try{add([$('x').valueAsNumber,$('y').valueAsNumber],'Measured offsets');notice('Measured corner added.');}
-  catch(error){notice(error.message);}
-};
-$('height').oninput=update;
-$('undo').onclick=()=>{
-  const d=draft();d.pins.pop();d.shape=null;d.details={};d.roof=null;if(!d.pins.length)d.kind=null;update();
-};
-$('reset').onclick=()=>{Object.assign(draft(),{pins:[],shape:null,kind:null,details:{},roof:null});notice('Corners cleared.');update();};
-$('close').onclick=()=>{
-  const d=draft();
-  if(!valid(d.pins)){status('Close Shape needs three or more distinct corners in boundary order without crossing edges.');return;}
-  d.shape=square(d.pins);notice('');show('map');
-};
+  if(!allowGeometryEdit(d))return;
+  clearDerived(d);
+  d.shape={points:d.pins.slice(),squared:0,open};
+  notice('');show('map');
+}
+$('close').onclick=()=>finishLayout(false);
+$('finishPath').onclick=()=>finishLayout(true);
 $('sample').onclick=()=>{
   if(draft().pins.length && !window.confirm('Replace this mode’s current shape with the sample?'))return;
   const pins=mode==='Indoor'?[[0,0],[13,.3],[12.8,10],[.25,9.8]]:[[0,0],[21,.25],[21,10],[32,10],[32,23],[.15,23]];
-  Object.assign(draft(),{pins,shape:square(pins),kind:'Sample dimensions',details:{},roof:null});
+  Object.assign(draft(),{pins,shape:square(pins),kind:'Sample dimensions',details:{},roof:null,applied:{},roofSections:[]});
   notice('');show('map');
 };
 $('edit').onclick=()=>show('walk');
@@ -348,9 +379,7 @@ $('backMap').onclick=()=>show('map');
 document.querySelectorAll('[data-screen]').forEach(button=>button.onclick=()=>show(button.dataset.screen));
 document.querySelectorAll('[data-mode]').forEach(button=>button.onclick=()=>{
   if(mode===button.dataset.mode)return;
-  stop();
   mode=button.dataset.mode;
-  status('Start the camera, enter measured offsets, or try a sample.');
   document.querySelectorAll('[data-mode]').forEach(item=>item.setAttribute('aria-pressed',item===button));
   notice('');show(draft().shape?'map':'walk');
 });
@@ -365,33 +394,69 @@ const perimeter=points=>outline(points).reduce((total,pair)=>total+length(...pai
 function stat(text){
   const item=document.createElement('span');item.textContent=text;return item;
 }
+function dimensionLabel(detail){
+  const item=detail.dimension;
+  const name=detail.type.length>20?detail.type.slice(0,19)+'…':detail.type;
+  return name+' · '+item.lengthIn.toFixed(2)+' in';
+}
+function roofSectionTotals(sections,footprint){
+  const horizontal=sections.reduce((sum,item)=>sum+item.area,0);
+  const sloped=sections.reduce((sum,item)=>sum+roofFromRise(item.rise,item.area).area,0);
+  return {horizontal,sloped,remaining:footprint-horizontal};
+}
+function sectionSummary(sections,footprint){
+  const r=roofSectionTotals(sections,footprint);
+  return `${fmt(r.sloped)} sq ft sloped across entered sections · ${fmt(r.horizontal)} / ${fmt(footprint)} sq ft of footprint covered`+
+    (r.remaining>.01 ? ' · '+fmt(r.remaining)+' sq ft unassigned' : '')+'.';
+}
 function drawMap(){
-  const {shape,kind,details,roof}=draft();
-  const {points,squared}=shape;
-  $('roofTools').hidden=mode!=='Outdoor';
-  $('roofStats').hidden=!roof;
-  if(roof){
-    const result=roofFromRise(roof.rise,area(points));
+  const {shape,kind,details,roof,roofSections,applied}=draft();
+  const {points,squared,open}=shape;
+  const size=layoutSize(shape);
+  $('roofTools').hidden=mode!=='Outdoor'||open;
+  $('roofStats').hidden=!roof&&!roofSections.length;
+  if(roofSections.length) $('roofStats').textContent=sectionSummary(roofSections,size.area);
+  else if(roof){
+    const result=roofFromRise(roof.rise,size.area);
     $('roofStats').textContent=`Roof ${fmt(result.rise)}/12 · ${result.multiplier.toFixed(4)}× · ${fmt(result.area)} sq ft sloped.`;
   }
-  $('mapTitle').textContent=mode+' map';
-  $('stats').replaceChildren(stat(fmt(area(points))+' sq ft'),stat(fmt(perimeter(points))+' ft perimeter'));
-  $('mapNote').textContent=kind+' · '+(squared?squared+' corners squared':'Original corner angles')+'. Tap any edge to add a detail.';
+  $('mapTitle').textContent=open?'Outdoor path':mode+' map';
+  $('stats').replaceChildren(...(open ? [stat(fmt(size.run)+' ft total run')] :
+    [stat(fmt(size.area)+' sq ft'),stat(fmt(size.run)+' ft perimeter')]));
+  $('mapNote').textContent=kind+' · '+(squared?squared+' corners squared':'Original corner angles')+'. Tap any edge to measure or add details.';
   const xs=points.map(p=>p[0]),ys=points.map(p=>p[1]);
   const lowX=Math.min(...xs),lowY=Math.min(...ys),spanX=Math.max(...xs)-lowX,spanY=Math.max(...ys)-lowY;
-  const scale=Math.min(340/spanX,224/spanY);
+  const scale=Math.min(284/(spanX||1),178/(spanY||1));
   const plotted=points.map(([x,y])=>[220+(x-lowX-spanX/2)*scale,160+(y-lowY-spanY/2)*scale]);
-  const sides=outline(points);
-  const plan=$('plan');plan.replaceChildren(svg('polygon',{points:plotted.map(p=>p.join(',')).join(' ')}));
+  const sides=layoutEdges(points,open);
+  const plan=$('plan');plan.replaceChildren();
+  if(!open)plan.append(svg('polygon',{points:plotted.map(p=>p.join(',')).join(' ')}));
   $('edgeList').replaceChildren();
-  for(const [i,[a,b]] of outline(plotted).entries()){
+  for(const [i,[a,b]] of layoutEdges(plotted,open).entries()){
     const name=edgeName(i,points.length), linear=fmt(length(...sides[i]))+' ft';
     const coords={x1:a[0],y1:a[1],x2:b[0],y2:b[1]};
     const caption=svg('text',{x:(a[0]+b[0])/2,y:(a[1]+b[1])/2-8,'text-anchor':'middle'});
-    caption.textContent=name+' · '+linear;
+    caption.textContent=name+' · '+linear+(applied[i]?' ✓':'');
     const target=svg('line',{...coords,class:'hit','aria-label':'Details for edge '+name});
     target.onclick=()=>openDrawer(i);
     plan.append(svg('line',{...coords,class:'edge'+(i===edge&&$('drawer').open?' selected':'')}),target,caption);
+    const span=length(...sides[i]), screenSpan=length(a,b);
+    const perpendicular=[-(b[1]-a[1])/screenSpan,(b[0]-a[0])/screenSpan];
+    let lane=0;
+    for(const detail of details[i]??[]){
+      const item=detail.dimension;
+      if(!item || (item.type!=='wall'&&!dimensionFits(item,span)))continue;
+      const inset=15+lane++*16;
+      const place=t=>a.map((v,axis)=>v+(b[axis]-v)*t+perpendicular[axis]*inset);
+      const from=item.type==='feature'?item.offsetIn/(span*12):0;
+      const to=item.type==='wall'?1:(item.type==='offset'?item.offsetIn:item.offsetIn+item.lengthIn)/(span*12);
+      const [u,v]=[place(from),place(Math.min(to,1))];
+      const mark=svg('line',{x1:u[0],y1:u[1],x2:v[0],y2:v[1],class:'photo-dimension'});
+      const label=svg('text',{x:(u[0]+v[0])/2,y:(u[1]+v[1])/2+4,'text-anchor':'middle',class:'photo-label'});
+      label.textContent=dimensionLabel(detail);
+      plan.append(mark,svg('circle',{cx:u[0],cy:u[1],r:2,class:'photo-end'}),
+        svg('circle',{cx:v[0],cy:v[1],r:2,class:'photo-end'}),label);
+    }
     const button=document.createElement('button');
     button.type='button';button.textContent=name+' · '+linear+(details[i]?.length?' · '+details[i].length+' details':'');
     button.onclick=()=>openDrawer(i);$('edgeList').append(button);
@@ -401,9 +466,10 @@ function openDrawer(index){
   edge=index;fixture=null;
   const points=draft().shape.points;
   $('drawerTitle').textContent='Edge '+edgeName(edge,points.length);
-  $('drawerLength').textContent=fmt(length(...outline(points)[edge]))+' ft · '+mode;
+  $('drawerLength').textContent=fmt(length(...layoutEdges(points,draft().shape.open)[edge]))+' ft · '+mode;
+  $('edgeCorrection').hidden=true;
   $('fixtureForm').hidden=true;
-  const choices=Object.keys(fixtures[mode]).map(type=>{
+  const choices=Object.keys(fixtures[mode]).filter(type=>!draft().shape.open||!['Roof Pitch'].includes(type)).map(type=>{
     const button=document.createElement('button');button.type='button';button.textContent=type;
     button.onclick=()=>openFields(type);return button;
   });
@@ -414,7 +480,7 @@ function openDrawer(index){
 }
 function openFields(type){
   fixture=type;$('fixtureTitle').textContent=type;$('detailNote').value='';
-  $('slabFootprintField').hidden=type!=='Driveway Slab';
+  $('slabFootprintField').hidden=type!=='Driveway Slab'||draft().shape.open;
   $('slabFootprint').checked=false;
   $('fixtureFields').replaceChildren(...fixtures[mode][type].map(([name,unit])=>{
     const label=document.createElement('label'), input=document.createElement('input');
@@ -427,6 +493,13 @@ function openFields(type){
   $('fixtureForm').hidden=false;
   $('fixtureFields').querySelector('input')?.focus();
 }
+function positionStatus(detail,span){
+  const item=detail.dimension;
+  if(!item)return '';
+  if(item.type==='wall')return 'Full edge check, geometry unchanged';
+  if(!dimensionFits(item,span))return 'Position pending';
+  return item.type==='offset' ? 'From edge start' : 'Starts '+item.offsetIn.toFixed(2)+' in from edge start';
+}
 function listDetails(){
   const details=draft().details[edge]??[];
   $('savedDetails').replaceChildren();
@@ -435,7 +508,9 @@ function listDetails(){
     row.className='detail';remove.type='button';remove.className='outline';remove.textContent='Remove';
     remove.setAttribute('aria-label','Remove '+detail.type);
     remove.onclick=()=>{details.splice(i,1);listDetails();drawMap();};
-    row.append(stat(detail.type+(detail.values.length?' · '+detail.values.join(', '):'')+(detail.note?' · '+detail.note:'')),remove);
+    const shape=draft().shape;
+    const position=positionStatus(detail,length(...layoutEdges(shape.points,shape.open)[edge]));
+    row.append(stat(detail.type+(detail.values.length?' · '+detail.values.join(', '):'')+(position?' · '+position:'')+(detail.note?' · '+detail.note:'')),remove);
     $('savedDetails').append(row);
   }
 }
@@ -450,7 +525,7 @@ $('fixtureForm').onsubmit=event=>{
     fields[name]=input.valueAsNumber;
     values.push(name+' '+fmt(input.valueAsNumber)+(unit==='count'?'':' '+unit));
   }
-  const useFootprint=fixture==='Driveway Slab'&&$('slabFootprint').checked;
+  const useFootprint=fixture==='Driveway Slab'&&!draft().shape.open&&$('slabFootprint').checked;
   (draft().details[edge]??=[]).push({type:fixture,values,fields,useFootprint,note:$('detailNote').value.trim().replace(/\s+/g,' ')});
   $('fixtureForm').hidden=true;fixture=null;listDetails();drawMap();
 };
@@ -469,27 +544,33 @@ function roofLines(roof,footprint){
   ];
 }
 function description(){
-  const {shape,kind,details,roof}=draft();
-  const points=shape.points;
+  const {shape,kind,details,roof,roofSections,applied}=draft();
+  const {points,open}=shape;
+  const size=layoutSize(shape);
+  const sectionLines=roofSections.length ? ['', 'ROOF SECTIONS',
+    ...roofSections.map(item=>`${item.name}: ${fmt(item.area)} sq ft horizontal · ${fmt(item.rise)}/12 · ${fmt(roofFromRise(item.rise,item.area).area)} sq ft sloped.`),
+    sectionSummary(roofSections,size.area),'Projected sections exclude overhangs and waste unless included in the entered areas.'] : [];
   const lines=[
     mode.toUpperCase()+' FIELD MEASUREMENTS',
     'Source: '+kind,
     'Corner treatment: '+(shape.squared?shape.squared+' near-right-angle corners squared':'Original angles'),
-    'Area: '+fmt(area(points))+' sq ft',
-    'Perimeter: '+fmt(perimeter(points))+' ft',
-    ...(roof?roofLines(roof,area(points)):[]),
+    ...(open ? ['Open path total run: '+fmt(size.run)+' ft'] :
+      ['Area: '+fmt(size.area)+' sq ft','Perimeter: '+fmt(size.run)+' ft']),
+    ...(roofSections.length?sectionLines:roof?roofLines(roof,size.area):[]),
     '',
     'CORNERS (X, Y IN FEET)',
     ...points.map(([x,y],i)=>tag(i)+': ('+fmt(x)+', '+fmt(y)+')'),
     '',
     'EDGE DIMENSIONS AND DETAILS'
   ];
-  for(const [i,pair] of outline(points).entries()){
-    lines.push(edgeName(i,points.length)+': '+fmt(length(...pair))+' ft');
+  for(const [i,pair] of layoutEdges(points,open).entries()){
+    const span=length(...pair);
+    lines.push(edgeName(i,points.length)+': '+fmt(span)+' ft'+(applied[i]?' · tape / laser confirmed':''));
+
     for(const detail of details[i]??[]){
       lines.push('  - '+detail.type+(detail.values.length?' | '+detail.values.join(' | '):'')+
-        (detail.note?' | '+detail.note:''));
-      lines.push(...tradeCalculations(detail,area(points)).map(line=>'    '+line));
+        (detail.note?' | '+detail.note:'')+(detail.dimension?' | '+positionStatus(detail,span):''));
+      lines.push(...tradeCalculations(detail,size.area).map(line=>'    '+line));
     }
   }
   return lines.join('\n');
@@ -957,13 +1038,25 @@ function spanPrecision(spanInches, widthInches, heightInches, referenceIpp, meas
     catch(error){if(token===session)status(error.message);}
     finally{if(photo!==image?.photo)photo?.close?.();}
   };
+  function updateSnapMode(){
+    const kind=byId('snapKind').value;
+    byId('snapOffsetField').hidden=kind!=='feature';
+    byId('snapMapHint').textContent=kind==='feature'?'Enter the feature’s start offset to draw it along the selected edge.':
+      kind==='offset'?'Measure from the edge’s start corner to the centerline, along the edge.':
+      'Measure between the map edge’s two corners. This adds a check without moving the outline.';
+  }
+  byId('snapKind').onchange=updateSnapMode;
   byId('snapDone').onclick=()=>dialog.close();
   byId('snapSave').onclick=()=>{
     if(!measurement||!target||!touched.every(Boolean))return;
     const {lengthIn,tolerance,locked,reference:ref,width,height}=measurement;
+    const kind=byId('snapKind').value;
+    const start=byId('snapOffset').valueAsNumber;
+    const offsetIn=kind==='offset'?lengthIn:kind==='feature'&&Number.isFinite(start)&&start>=0?start:null;
     const name=byId('snapName').value.trim().replace(/\s+/g,' ');
     (target.draft.details[target.edge]??=[]).push({
-      type:name||'Precision Snap',
+      type:name||(kind==='wall'?'Full edge check':kind==='offset'?'Centerline offset':'Precision Snap'),
+      dimension:{type:kind,offsetIn,lengthIn,tolerance},
       values:[lengthIn.toFixed(2)+' in', '±'+tolerance.toFixed(2)+' in estimated',
         ref+' ('+width+' × '+height+' in)',locked?'Meets ±0.15 in target':'Above ±0.15 in target'],
       note:''
@@ -976,11 +1069,73 @@ function spanPrecision(spanInches, widthInches, heightInches, referenceIpp, meas
   window.addEventListener('pagehide',()=>{session++;stop();});
   return (draft,edge)=>{
     target={draft,edge};
-    byId('snapName').value='';
+    byId('snapName').value='';byId('snapKind').value='feature';byId('snapOffset').value='';updateSnapMode();
     dialog.showModal();update();return take();
   };
 })();
 $('edgeSnap').onclick=()=>precisionSnap(draft(),edge);
+function edgePreview(){
+  $('applyEdge').disabled=true;
+  try{
+    const d=draft(), result=correctedEdge(d,edge,$('edgeInches').valueAsNumber);
+    const edgeText=result.changes.map(change=>edgeName(change.i,d.shape.points.length)+
+      ' '+fmt(change.from*12)+' → '+fmt(change.to*12)+' in').join(' · ');
+    const nextSize=layoutSize({...d.shape,points:result.points});
+    if(nextSize.area!==null&&roofSectionTotals(d.roofSections,nextSize.area).remaining<-.01){
+      throw Error('The updated footprint would be smaller than the assigned roof sections.');
+    }
+    $('edgePreview').textContent=(edgeText||'No geometry change.')+
+      (nextSize.area===null?' · '+fmt(nextSize.run)+' ft total run':' · '+fmt(nextSize.area)+' sq ft after applying');
+    $('applyEdge').disabled=false;
+    return result;
+  }catch(error){$('edgePreview').textContent=error.message;return null;}
+}
+$('checkEdge').onclick=()=>{
+  const d=draft(), shape=d.shape;
+  $('edgeInches').value=d.applied[edge]?.lengthIn.toFixed(2)??'';
+  $('edgeCorrection').hidden=false;edgePreview();$('edgeInches').focus();
+};
+$('edgeInches').oninput=edgePreview;
+$('edgeCorrection').onsubmit=event=>{
+  event.preventDefault();
+  const result=edgePreview();
+  if(!result)return;
+  const d=draft(), inches=$('edgeInches').valueAsNumber;
+  d.shape={...d.shape,points:result.points,squared:result.changes.length?0:d.shape.squared};
+  d.pins=result.points.slice();d.applied[edge]={lengthIn:inches};
+  openDrawer(edge);
+};
+function showSections(){
+  const d=draft(), size=layoutSize(d.shape);
+  const list=$('sectionList');list.replaceChildren();
+  for(const [i,item] of d.roofSections.entries()){
+    const row=document.createElement('div'), remove=document.createElement('button');
+    row.className='detail';remove.type='button';remove.className='outline';remove.textContent='Remove';
+    remove.setAttribute('aria-label','Remove '+item.name);
+    remove.onclick=()=>{d.roofSections.splice(i,1);showSections();drawMap();};
+    row.append(stat(item.name+' · '+fmt(item.rise)+'/12 · '+fmt(roofFromRise(item.rise,item.area).area)+' sq ft sloped'),remove);
+    list.append(row);
+  }
+  $('sectionStatus').textContent=sectionSummary(d.roofSections,size.area);
+}
+$('roofSectionsButton').onclick=()=>{showSections();$('roofSectionsDialog').showModal();};
+$('closeSections').onclick=()=>$('roofSectionsDialog').close();
+$('roofSectionForm').onsubmit=event=>{
+  event.preventDefault();
+  const d=draft(), size=layoutSize(d.shape);
+  const name=$('sectionName').value.trim(), area=$('sectionArea').valueAsNumber,rise=$('sectionRise').valueAsNumber;
+  if(!name||!(area>0)||!(rise>=0&&rise<=45))return;
+  const proposed=[...d.roofSections,{name,area,rise}];
+  if(roofSectionTotals(proposed,size.area).remaining<-.01){
+    $('sectionStatus').textContent='These sections exceed the horizontal footprint. Check for overlap or an incorrect area.';
+    return;
+  }
+  if(d.roof&&!window.confirm('Use section pitches instead of the current whole-roof pitch?'))return;
+  d.roof=null;
+  d.roofSections=proposed;
+  $('roofSectionForm').reset();showSections();drawMap();
+};
+
 (()=>{
   const dialog=$('roofDialog'), indicator=$('roofReading');
   let samples=[],fresh=0,generation=0,timer,lockedRise=null;
@@ -1010,6 +1165,8 @@ $('edgeSnap').onclick=()=>precisionSnap(draft(),edge);
   }
   function save(rise,source){
     if(mode!=='Outdoor'||!draft().shape||!Number.isFinite(rise)||rise<0||rise>45)return;
+    if(draft().roofSections.length&&!window.confirm('Use one pitch for the whole roof and clear the entered sections?'))return;
+    draft().roofSections=[];
     draft().roof={rise,source};
     cleanup();
     dialog.close();
@@ -1045,7 +1202,6 @@ $('edgeSnap').onclick=()=>precisionSnap(draft(),edge);
 })();
 
 
-window.addEventListener('pagehide',stop);
 update();
 </script>
 </body>
